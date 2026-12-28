@@ -6,7 +6,9 @@ Registro, almacén y simulador de cerveza. Sustituye a «Brau meister» (Access)
 
 Un solo archivo para Linux y macOS, con ARM o Intel/AMD de 64 bits:
 
-    sh instalar.sh
+    curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brassia/main/instalar.sh | sh
+
+Con opciones: `… | sh -s -- --si --red`. Si el equipo no trae `curl`, usa `wget -qO-` en su lugar, o descarga `instalar.sh` y ejecuta `sh instalar.sh`.
 
 Instala lo que falte (curl, git y Docker), descarga este repositorio, lo construye y lo deja en http://localhost:8080. Si se repite, actualiza el código sin tocar los datos.
 
@@ -18,11 +20,9 @@ Instala lo que falte (curl, git y Docker), descarga este repositorio, lo constru
 | `--carpeta ruta` | Otra carpeta. Por defecto, `~/brassia` |
 | `--si` | Sin preguntas. En macOS acepta la licencia de Docker Desktop |
 
-Como el repositorio es privado, copia `instalar.sh` al equipo nuevo o bájalo desde GitHub con tu sesión. Al llegar a la descarga te da un código para autorizarlo desde cualquier navegador, también el del móvil. Sin pantalla: define `GH_TOKEN` antes de ejecutarlo.
-
 Sistemas: Debian, Ubuntu, Raspberry Pi OS de 64 bits, Fedora, RHEL, Rocky, Alma, CentOS, Amazon Linux, openSUSE, Arch, Alpine y sus derivados; macOS en las versiones que admita Docker Desktop.
 
-**Tus datos no están en este repositorio.** Para llevarlos a otro equipo, descarga una copia en «Copias e importar» y restáurala en el nuevo, o usa `--datos` con el `.mdb`.
+**Los datos no están en este repositorio, que es público.** Una instalación nueva arranca vacía. Para llevarlos a otro equipo, descarga una copia en «Copias e importar» y restáurala en el nuevo, o usa `--datos` con el `.mdb`.
 
 ## Arrancar en el Mac
 

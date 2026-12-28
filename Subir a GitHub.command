@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sube los cambios de esta carpeta a GitHub con tu sesión de «gh». La primera vez crea el repositorio, privado.
+# Sube los cambios de esta carpeta a GitHub con tu sesión de «gh». El repositorio es público: no metas datos personales.
 cd "$(dirname "$0")" || exit 1
 export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.homebrew/bin:$HOME/.local/bin"
 REPO=aarenzanaa/brassia; URL="https://github.com/$REPO.git"
