@@ -1,4 +1,4 @@
-/** Tablas de la aplicación y su equivalencia exacta con «Brau meister» (Access). */
+/** Tablas de la aplicación y su equivalencia exacta con la base de Access. */
 export type ColType = 'int' | 'num' | 'text' | 'bool' | 'date' | 'time'
 export interface Col { name: string; from: string; type: ColType; ref?: TableName }
 export type TableName = 'elementos' | 'compras' | 'quimicos' | 'compras_quimico' | 'pasos' | 'tipos_cerveza' | 'recetas' | 'ingredientes' | 'maceracion' | 'filtrado' | 'quimicos_receta' | 'correccion_densidad' | 'ajuste_densidad' | 'co2_propio' | 'extraccion' | 'configuracion'

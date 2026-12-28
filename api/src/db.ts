@@ -9,7 +9,7 @@ export interface Db extends Conn { tx<T>(fn: (c: Conn) => Promise<T>): Promise<T
 export async function connect(): Promise<Db> {
   if (process.env.PGHOST) {
     const pg = (await import('pg')).default
-    const pool = new pg.Pool({ host: process.env.PGHOST, port: Number(process.env.PGPORT ?? 5432), user: process.env.PGUSER ?? 'brassia', password: process.env.PGPASSWORD, database: process.env.PGDATABASE ?? 'brassia', max: 10 })
+    const pool = new pg.Pool({ host: process.env.PGHOST, port: Number(process.env.PGPORT ?? 5432), user: process.env.PGUSER ?? 'brau', password: process.env.PGPASSWORD, database: process.env.PGDATABASE ?? 'brau', max: 10 })
     pool.on('error', e => console.error('Conexión con PostgreSQL perdida:', e.message))
     for (let i = 0; ; i++) try { await pool.query('SELECT 1'); break } catch (e) { if (i >= 30) throw e; await new Promise(r => setTimeout(r, 1000)) }
     return {
@@ -50,7 +50,7 @@ export async function insertar(c: Conn, t: TableName, row: Record<string, unknow
   const ks = TABLES[t].cols.map(k => k.name).filter(k => k !== 'id' || withId)
   return (await c.q(`INSERT INTO ${t} (${ks.join(',')}) VALUES (${ks.map((_, i) => '$' + (i + 1)).join(',')}) RETURNING ${cols(t)}`, ks.map(k => row[k] ?? null)))[0]
 }
-/** Sustituye todas las tablas de Brau meister y deja las secuencias listas para seguir numerando */
+/** Sustituye todas las tablas y deja las secuencias listas para seguir numerando */
 export async function reemplazar(c: Conn, d: Datos) {
   for (const t of [...TABLE_NAMES].reverse()) await c.q(`DELETE FROM ${t}`)
   for (const t of TABLE_NAMES) {

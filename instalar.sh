@@ -1,15 +1,15 @@
 #!/bin/sh
-# Instala Brassia en un equipo nuevo: Linux o macOS, ARM o Intel/AMD de 64 bits.
+# Instala Brau meister en un equipo nuevo: Linux o macOS, ARM o Intel/AMD de 64 bits.
 # Pone lo que falte (curl, git y Docker), descarga el código, lo construye y lo deja en marcha.
 # Se puede repetir: actualiza el código y no toca los datos ni la configuración.
 #
 #   sh instalar.sh                     pregunta lo necesario
 #   sh instalar.sh --si --red          sin preguntas y visible en la red local
-#   sh instalar.sh --datos copia.mdb   además carga tu base de datos de Brau meister
+#   sh instalar.sh --datos copia.mdb   además carga tu base de datos de Access
 set -eu
 
-REPO=${BRASSIA_REPO:-aarenzanaa/brassia}
-GIT_URL=${BRASSIA_GIT_URL:-https://github.com/$REPO.git}
+REPO=${BRAU_REPO:-aarenzanaa/brau-meister}
+GIT_URL=${BRAU_GIT_URL:-https://github.com/$REPO.git}
 CARPETA=''; PUERTO=''; BIND=''; MDB=''; SI=0
 TMP=''; D=docker; SUDO=''; SO=''; ARQ=''; GH=''; PASO=0
 
@@ -24,8 +24,8 @@ Uso: sh instalar.sh [opciones]
   --puerto N       puerto de la web (por defecto 8080)
   --red            accesible desde otros equipos de tu red (sin contraseña)
   --solo-local     accesible solo desde este equipo
-  --carpeta RUTA   dónde instalarla (por defecto ~/brassia)
-  --datos ARCHIVO  base .mdb de Brau meister que se carga en el primer arranque
+  --carpeta RUTA   dónde instalarla (por defecto ~/brau-meister)
+  --datos ARCHIVO  base .mdb de Access que se carga en el primer arranque
   --si             no preguntar nada y aceptar la licencia de Docker Desktop en macOS
   --ayuda          esta ayuda
 Si el repositorio es privado y no hay sesión de GitHub, te dará un código para autorizarlo desde cualquier navegador.
@@ -203,25 +203,34 @@ acceso() {
 codigo() {
   aqui=''; case $0 in */instalar.sh | instalar.sh) aqui=$(cd "$(dirname "$0")" && pwd) ;; esac
   if [ -z "$CARPETA" ] && [ -n "$aqui" ] && [ -f "$aqui/docker-compose.yml" ] && [ -d "$aqui/engine" ]; then CARPETA=$aqui; fi
-  CARPETA=${CARPETA:-$HOME/brassia}; case $CARPETA in /*) ;; *) CARPETA=$PWD/$CARPETA ;; esac
+  if [ -z "$CARPETA" ] && [ -f "$HOME/brassia/.env" ] && [ ! -e "$HOME/brau-meister" ]; then CARPETA=$HOME/brassia; fi
+  CARPETA=${CARPETA:-$HOME/brau-meister}; case $CARPETA in /*) ;; *) CARPETA=$PWD/$CARPETA ;; esac
   if [ -d "$CARPETA/.git" ]; then
     if [ -n "$(git -C "$CARPETA" status --porcelain --untracked-files=no)" ]; then info "Hay cambios tuyos en $CARPETA: uso ese código sin actualizarlo."
     else acceso; g -C "$CARPETA" pull --ff-only -q "$GIT_URL" main || fallo "el código de $CARPETA no se puede actualizar solo. Revísalo con git."; info "Código actualizado."; fi
   elif [ -f "$CARPETA/docker-compose.yml" ]; then info "Uso el código que ya está en $CARPETA."
   else
-    [ ! -e "$CARPETA" ] || [ -z "$(ls -A "$CARPETA")" ] || fallo "$CARPETA ya existe y no es Brassia. Elige otra con --carpeta."
+    [ ! -e "$CARPETA" ] || [ -z "$(ls -A "$CARPETA")" ] || fallo "$CARPETA ya existe y no es Brau meister. Elige otra con --carpeta."
     acceso; g clone -q -b main "$GIT_URL" "$CARPETA" || fallo "no se ha podido descargar el código."; info "Descargado en $CARPETA"
   fi
   cd "$CARPETA"
 }
 
 libre() { c=0; curl -s --noproxy '*' -m 3 -o /dev/null "http://127.0.0.1:$1/" || c=$?; [ $c = 7 ]; }
+# La app se llamaba Brassia: una instalación de entonces sigue usando su base, con su nombre interno
+antigua() {
+  if [ -f .env ] && ! grep -q '^COMPOSE_PROJECT_NAME=' .env && $D volume inspect brassia_datos >/dev/null 2>&1; then
+    [ -z "$(tail -c1 .env)" ] || echo >> .env; printf 'COMPOSE_PROJECT_NAME=brassia\nDB_NAME=brassia\n' >> .env
+  fi
+}
+con_datos() { $D volume inspect brau-meister_datos >/dev/null 2>&1 || $D volume inspect brassia_datos >/dev/null 2>&1; }
 configura() {
+  antigua
   [ -n "$PUERTO" ] || [ ! -f .env ] || PUERTO=$(sed -n 's/^PORT=//p' .env); PUERTO=${PUERTO:-8080}
   if ! libre "$PUERTO" && ! DB_PASSWORD=x $D compose ps web --format '{{.Ports}}' 2>/dev/null | grep -q ":$PUERTO->"; then fallo "otro programa usa el puerto $PUERTO. Repite con otro, por ejemplo: --puerto 8090"; fi
   if [ ! -f .env ]; then
     # La contraseña de la base va en .env. Si la base ya existe, una nueva no serviría
-    if $D volume inspect brassia_datos >/dev/null 2>&1; then fallo "este equipo ya tiene datos de Brassia de otra carpeta. Ejecuta el instalador allí con --carpeta, o copia aquí su archivo .env."; fi
+    if con_datos; then fallo "este equipo ya tiene datos de Brau meister de otra carpeta. Ejecuta el instalador allí con --carpeta, o copia aquí su archivo .env."; fi
     if [ -z "$BIND" ]; then
       if [ "$SI" = 0 ] && pregunta "¿Quieres abrirla también desde el móvil y otros equipos de tu red? No tiene contraseña."; then BIND=0.0.0.0; else BIND=127.0.0.1; fi
     fi
@@ -234,7 +243,7 @@ configura() {
   BIND=$(sed -n 's/^BIND=//p' .env); BIND=${BIND:-127.0.0.1}
   mkdir -p datos; chmod 755 datos
   if [ -n "$MDB" ]; then
-    if $D volume inspect brassia_datos >/dev/null 2>&1; then info "Ya hay una base en marcha: carga el .mdb desde «Copias e importar». No lo sustituyo yo."
+    if con_datos; then info "Ya hay una base en marcha: carga el .mdb desde «Copias e importar». No lo sustituyo yo."
     else cp "$MDB" datos/ && chmod 644 "datos/$(basename "$MDB")"; info "Base de datos preparada: $(basename "$MDB")"; fi
   fi
   info "Puerto $PUERTO, $([ "$BIND" = 127.0.0.1 ] && echo 'solo desde este equipo' || echo 'visible en tu red')"
@@ -252,7 +261,7 @@ arranca() {
   echo docker > .modo
 }
 direcciones() {
-  printf '\n\033[32mBrassia está funcionando.\033[0m\n'; [ "$BIND" = 0.0.0.0 ] || [ "$BIND" = 127.0.0.1 ] || { info "http://$BIND:$PUERTO"; return; }
+  printf '\n\033[32mBrau meister está funcionando.\033[0m\n'; [ "$BIND" = 0.0.0.0 ] || [ "$BIND" = 127.0.0.1 ] || { info "http://$BIND:$PUERTO"; return; }
   info "En este equipo:   http://localhost:$PUERTO"
   if [ "$BIND" = 0.0.0.0 ]; then
     if [ "$SO" = mac ]; then ips=$(for i in 0 1 2 3 4 5 6 7 8; do ipconfig getifaddr en$i 2>/dev/null || true; done); else ips=$(ip -4 -o addr show scope global 2>/dev/null | awk '$2!~/^(docker|br-|veth)/{sub("/.*","",$4);print $4}' || true); [ -n "$ips" ] || ips=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^172\.\|:' || true); fi

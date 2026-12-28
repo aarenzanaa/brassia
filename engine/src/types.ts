@@ -44,7 +44,7 @@ export interface Recipe {
   ferm: { ambient: number; steps: { temp: number; days: number }[]; condTemp: number; condDays: number }
   pack: { method: 'botella' | 'barril'; vols: number; sugar: 'sacarosa' | 'dextrosa'; tempC: number; weeks: number }
   equipment: Equipment
-  /** Fórmula de amargor: la de Brau meister (tabla por tiempos) o Tinseth */ ibuMethod?: 'brau' | 'tinseth'
+  /** Fórmula de amargor: la clásica (tabla por tiempos) o Tinseth */ ibuMethod?: 'brau' | 'tinseth'
 }
 export interface Style { id: string; name: string; og: Range; fg: Range; abv: Range; ibu: Range; ebc: Range }
 export type Range = [number, number]

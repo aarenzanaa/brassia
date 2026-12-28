@@ -10,7 +10,7 @@ const plain = (s: string | null) => (s ?? '').normalize('NFD').replace(/[\u0300-
 export const AZUCAR = 28 // «Azúcar blanca», la que se usa al embotellar
 export const VACIO = 23 // casilla en blanco de los lúpulos
 
-/* ---------- Fórmulas originales de Brau meister ---------- */
+/* ---------- Fórmulas originales de la base de Access ---------- */
 export const platoBrau = (densidad: number) => 259 - 259000 / densidad
 export const gradoBrau = (di: number, df: number) => (di - df) / 7.45
 /** Densidad corregida por temperatura con la tabla «Corrección densidad» */
@@ -62,7 +62,7 @@ export function existenciasQuimicos(d: Datos): Map<number, Existencia> {
 /** Coste de una cantidad en las unidades de la tabla Ingredientes (g, o sobres si es levadura) */
 export const costeDe = (e: Elemento | undefined, x: Existencia | undefined, cantidad: number) => !e || !x ? 0 : e.tipo === 2 ? cantidad * x.precio : cantidad / 1000 * x.precio
 
-/** Todo lo que la ficha de una elaboración calcula en Brau meister */
+/** Todo lo que la ficha de una elaboración calcula en la base de Access */
 export function ficha(d: Datos, r: Receta) {
   const el = (id: number | null) => d.elementos.find(e => e.id === id), paso = (id: number | null) => d.pasos.find(p => p.id === id)
   const ing = d.ingredientes.filter(i => i.receta === r.id).sort((a, b) => a.id - b.id)
@@ -140,7 +140,7 @@ export function minutosHervido(d: Datos, r: Receta) {
   const span = a !== null && b !== null ? (b - a + 1440) % 1440 : 0
   return span >= longest && span >= 30 && span <= 200 ? span : longest || 60
 }
-/** Evaporación, rodaje y tamaños que se deducen de las elaboraciones. La tolva y los rodillos no están en Brau meister. */
+/** Evaporación, rodaje y tamaños que se deducen de las elaboraciones. La tolva y los rodillos no están en la base de Access. */
 export function equipoDe(d: Datos, tolva = 7): Equipment {
   const ev = d.recetas.filter(r => r.litros_antes && r.litros_despues && r.litros_antes > r.litros_despues + 1).map(r => (r.litros_antes! - r.litros_despues! / 0.96) / (minutosHervido(d, r) / 60)).filter(x => x > 0.3 && x < 10)
   const max = Math.max(25, ...d.recetas.map(r => n0(r.litros_antes))), maxL = Math.max(20, ...d.recetas.map(r => n0(r.litros_despues)))

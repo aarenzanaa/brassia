@@ -24,7 +24,7 @@ export const { getState: get, setState: set } = useStore
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response
   const raw = body instanceof Blob
-  try { r = await fetch('/api/' + path, { method, headers: body === undefined ? undefined : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) }) } catch { throw new Error('La aplicación no responde. Comprueba que Brassia sigue en marcha.') }
+  try { r = await fetch('/api/' + path, { method, headers: body === undefined ? undefined : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) }) } catch { throw new Error('La aplicación no responde. Comprueba que Brau meister sigue en marcha.') }
   if (r.status === 204) return undefined as T
   const j = await r.json().catch(() => null)
   if (!r.ok) throw new Error(j?.error ?? `Error ${r.status}`)

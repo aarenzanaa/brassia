@@ -1,5 +1,5 @@
 #!/bin/sh
-# Arranca Brassia. La primera vez usa instalar.sh, que lo prepara todo.
+# Arranca Brau meister. La primera vez usa instalar.sh, que lo prepara todo.
 set -eu
 cd "$(dirname "$0")"
 PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin:$HOME/.orbstack/bin:/Applications/Docker.app/Contents/Resources/bin"; export PATH
@@ -17,5 +17,12 @@ if ! vivo; then
   fi
   n=0; until vivo; do n=$((n + 1)); [ $n -lt 90 ] || fallo "Docker no arranca. Ábrelo y repite."; sleep 2; done
 fi
-$D compose up -d --wait || { $D compose logs --tail 30; fallo "Brassia no ha arrancado. El detalle está arriba."; }
-P=$(sed -n 's/^PORT=//p' .env); echo "Brassia está en marcha: http://localhost:${P:-8080}"
+# La app se llamaba Brassia: una instalación de entonces sigue usando su base, con su nombre interno
+antigua() {
+  if [ -f .env ] && ! grep -q '^COMPOSE_PROJECT_NAME=' .env && $D volume inspect brassia_datos >/dev/null 2>&1; then
+    [ -z "$(tail -c1 .env)" ] || echo >> .env; printf 'COMPOSE_PROJECT_NAME=brassia\nDB_NAME=brassia\n' >> .env
+  fi
+}
+antigua
+$D compose up -d --wait || { $D compose logs --tail 30; fallo "Brau meister no ha arrancado. El detalle está arriba."; }
+P=$(sed -n 's/^PORT=//p' .env); echo "Brau meister está en marcha: http://localhost:${P:-8080}"

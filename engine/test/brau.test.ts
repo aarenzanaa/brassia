@@ -11,7 +11,7 @@ const mdb: Record<string, Record<string, unknown>[]> = {
   'Corrección densidad': [{ GRADOS: 25, CORRECC: 0.001 }, { GRADOS: 20, CORRECC: 0 }], 'CO2 propio': [{ ID: 1, Temperatura: 20, CO2: 0.85 }], 'Ajuste densidad': [{ ID: 1, Densidad: 1000, Azucar: 2.617, Agua: null }, { ID: 2, Densidad: 1001, Azucar: 2.621, Agua: 1 }]
 }
 const { datos: d, report } = convert(t => mdb[t] ?? []), r = d.recetas[0], f = ficha(d, r)
-describe('fórmulas de Brau meister', () => {
+describe('fórmulas de la base de Access', () => {
   it('amargor: 25 g al 4,5 % durante 70 min en 23 L son 11,739 IBU', () => { expect(ibuBrau(25, 4.5, 70, false, 23)).toBeCloseTo(11.73913, 4); expect(f.ibu).toBeCloseTo(11.73913, 4) })
   it('utilización por tramos', () => { expect([0, 8, 9, 20, 60, 90].map(m => utilizacion(m, false))).toEqual([0, 5, 12, 15, 24, 27]); expect(utilizacion(60, true)).toBe(30) })
   it('alcohol con densidades corregidas por temperatura', () => { expect(f.di).toBeCloseTo(1052, 6); expect(f.grado).toBeCloseTo(gradoBrau(1052, 1010), 6); expect(platoBrau(1048)).toBeCloseTo(11.863, 2) })

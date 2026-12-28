@@ -1,17 +1,17 @@
-name: brassia
+name: brau-meister
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: brassia
-      POSTGRES_DB: brassia
+      POSTGRES_USER: ${DB_NAME:-brau}
+      POSTGRES_DB: ${DB_NAME:-brau}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
     volumes: [datos:/var/lib/postgresql/data]
     networks: [interna]
     security_opt: [no-new-privileges:true]
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U brassia -d brassia]
+      test: [CMD-SHELL, pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -23,8 +23,8 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       PGHOST: db
-      PGUSER: brassia
-      PGDATABASE: brassia
+      PGUSER: ${DB_NAME:-brau}
+      PGDATABASE: ${DB_NAME:-brau}
       PGPASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
       SEED_DIR: /semilla
     volumes: ["./datos:/semilla:ro,z"]

@@ -30,7 +30,7 @@ app.get('/api/todo', async () => ({
   importacion: await ajuste(db, 'importacion'), base: db.kind
 }))
 
-/* Cualquier tabla de Brau meister */
+/* Cualquier tabla */
 app.post('/api/tabla/:tabla', async (req, reply) => { const t = tablaDe(req.params), row = filas[t].parse(req.body); return reply.code(201).send(await insertar(db, t, row, row.id !== undefined)) })
 app.put('/api/tabla/:tabla/:id', async req => {
   const t = tablaDe(req.params), id = num(req.params), row = filas[t].parse(req.body), ks = TABLES[t].cols.map(c => c.name).filter(k => k !== 'id')
@@ -70,7 +70,7 @@ async function importar(buf: Buffer, nombre: string) {
   let reader: MDBReader
   try { reader = new MDBReader(buf) } catch { throw new HttpError(400, 'Ese archivo no es una base de datos de Access que se pueda leer.') }
   const names = reader.getTableNames(), faltan = (['Recetas', 'Elementos', 'Ingredientes'] as const).filter(t => !names.includes(t))
-  if (faltan.length) throw new HttpError(400, `Faltan tablas de Brau meister: ${faltan.join(', ')}. Elige «Brau meister_bs.mdb», que es el que guarda los datos.`)
+  if (faltan.length) throw new HttpError(400, `Faltan tablas en ese archivo: ${faltan.join(', ')}. Elige «Brau meister_bs.mdb», que es el que guarda los datos.`)
   const { datos, report } = convert(t => names.includes(t) ? reader.getTable(t).getData() as Record<string, unknown>[] : [])
   const info = { nombre, fecha: new Date().toISOString(), report }
   await db.tx(async c => { await copia(c, `Antes de importar ${nombre}`); await reemplazar(c, datos); await c.q('INSERT INTO ajustes VALUES ($1,$2) ON CONFLICT (clave) DO UPDATE SET valor=$2', ['importacion', JSON.stringify(info)]) })
@@ -79,7 +79,7 @@ async function importar(buf: Buffer, nombre: string) {
 app.post('/api/importar', async req => { if (!Buffer.isBuffer(req.body)) throw new HttpError(400, 'Envía el archivo .mdb.'); return importar(req.body, String((req.query as { nombre?: string }).nombre ?? 'archivo.mdb').slice(0, 120)) })
 app.get('/api/copias', async () => db.q("SELECT id, creada, motivo, jsonb_array_length(data->'recetas') AS elaboraciones FROM copias ORDER BY id DESC"))
 app.post('/api/copias/:id/restaurar', async req => { const id = num(req.params); await db.tx(async c => { const r = await c.q('SELECT data FROM copias WHERE id=$1', [id]); if (!r[0]) throw new HttpError(404, 'No existe esa copia.'); await copia(c, 'Antes de restaurar una copia'); await reemplazar(c, r[0].data as Datos) }); return { ok: true } })
-app.get('/api/exportar', async (_, reply) => reply.header('content-disposition', 'attachment; filename="brassia-copia.json"').send(await leer(db)))
+app.get('/api/exportar', async (_, reply) => reply.header('content-disposition', 'attachment; filename="brau-meister-copia.json"').send(await leer(db)))
 app.post('/api/restaurar', async req => { const d = datosSchema.parse(req.body) as unknown as Datos; await db.tx(async c => { await copia(c, 'Antes de restaurar un archivo'); await reemplazar(c, d) }); return { ok: true } })
 
 for (const s of ['SIGTERM', 'SIGINT'] as const) process.once(s, async () => { await app.close(); await db?.close(); process.exit(0) })
@@ -92,7 +92,7 @@ async function start() {
     if (web) await app.register(fastifyStatic, { root: web })
     app.setNotFoundHandler((_, reply) => reply.code(404).send({ error: 'Esa ruta no existe.' }))
     const port = Number(process.env.PORT ?? 3000)
-    await app.listen({ host: process.env.HOST ?? '127.0.0.1', port }); console.log(`Brassia lista en http://localhost:${port} (${db.kind})`)
+    await app.listen({ host: process.env.HOST ?? '127.0.0.1', port }); console.log(`Brau meister lista en http://localhost:${port} (${db.kind})`)
   } catch (e) { console.error(e); process.exit(1) }
 }
 void start()
