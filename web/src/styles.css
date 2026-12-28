@@ -134,3 +134,4 @@ nav a[aria-current],nav a.en{background:var(--t);color:var(--d)}nav a[aria-curre
 .nextprev{min-height:59px}@media(max-width:700px){.lista :is(th,td):nth-child(n+4){display:none}}
 @media(min-width:941px) and (max-width:1180px){.work{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.strip{gap:6px;padding:6px}.strip div{padding:10px;min-height:104px}.strip b{font-size:18px}.strip small{font-size:14px}}
 .datos{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+@media(min-width:701px) and (max-width:1180px){.cifras:not(.dos){grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.cifras:not(.dos) .cifra{padding:12px 13px}.cifras:not(.dos) .cifra b{font-size:22px}.cifras:not(.dos) .cifra b small{font-size:14px}.filas button{grid-template-columns:20px minmax(0,1fr)}.filas span{grid-column:2;text-align:left;margin-top:-6px}.filas i{grid-row:1/3}}
