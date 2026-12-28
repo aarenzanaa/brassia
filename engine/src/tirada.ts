@@ -14,22 +14,24 @@ export function tirada(c: Servida, temp: number, modo: Vaso) {
   const parte = lim((0.05 + exceso * 0.115) * (0.6 + c.foam * 0.075) * (modo === 'recto' ? 1.7 : 0.8), 0.02, 0.75)
   const mitad = lim(38 + c.foam * 11 + Math.min(60, c.ibu) * 0.55 - Math.max(0, c.abv - 5) * 7 - Math.max(0, temp - 5) * 2.4 + (visc - 1.5) * 12, 18, 210)
   return {
-    exceso, visc, plato, mitad,
+    exceso, visc, plato, mitad, /** segundos hasta quedar en la mitad, con la bajada rápida del principio */ aguanta: Math.max(12, mitad - 24),
     /** parte del chorro que se convierte en espuma, en volumen */ parte,
     burbujas: lim(exceso / 2.2, 0, 1), subida: 1 / Math.sqrt(visc), caudal: 58 / (1 + (visc - 1.4) * 0.18),
     encaje: lim(c.ibu / 55 * 0.6 + c.foam / 10 * 0.5, 0, 1), aclara: lim(1.4 + exceso * 1.3 + c.haze * 0.15, 1, 6), condensa: lim((11 - temp) / 8, 0, 1), hex: ebcToHex(c.ebc), presion: presionBarril(c.vols, temp)
   }
 }
 export type Tirada = ReturnType<typeof tirada>
-export interface EstadoVaso { t: number; beer: number; foam: number; turbio: number; abierto: boolean; incl: number; max: number }
-export const vasoVacio = (): EstadoVaso => ({ t: 0, beer: 0, foam: 0, turbio: 0, abierto: false, incl: 0, max: 0 })
+export interface EstadoVaso { t: number; beer: number; foam: number; turbio: number; abierto: boolean; incl: number; max: number; /** segundos desde que se cerró el grifo */ rep: number }
+export const vasoVacio = (): EstadoVaso => ({ t: 0, beer: 0, foam: 0, turbio: 0, abierto: false, incl: 0, max: 0, rep: 0 })
 export const CAPACIDAD = 500
 /** Avanza el vaso dt segundos. La espuma lleva dentro un 22 % de cerveza que vuelve al vaso al caer. */
 export function avanzar(e: EstadoVaso, q: Tirada, modo: Vaso, dt: number): EstadoVaso {
   const n = { ...e, t: e.t + dt }, LIQ = 0.22, lleno = (e.beer + e.foam) / CAPACIDAD, obj = modo === 'inclinado' && e.abierto ? (lleno < 0.55 ? 1 : lim((0.8 - lleno) / 0.25, 0, 1)) : 0
   n.incl += (obj - e.incl) * (1 - Math.exp(-dt * 3.2))
   if (e.abierto) { const v = q.caudal * dt, f = v * q.parte; n.beer += v - f * LIQ; n.foam += f; n.turbio += (1 - e.turbio) * (1 - Math.exp(-dt * 2)); if (n.beer + n.foam >= CAPACIDAD) n.abierto = false } else n.turbio *= Math.exp(-dt / q.aclara)
-  const cae = n.foam * (1 - Math.exp(-dt * Math.LN2 / (e.abierto ? q.mitad * 1.5 : q.mitad))); n.foam -= cae; n.beer += cae * LIQ; n.max = Math.max(n.max, n.beer + n.foam)
+  n.rep = e.abierto ? 0 : e.rep + dt
+  // las burbujas gordas revientan enseguida; la espuma fina que queda baja mucho más despacio
+  const cae = n.foam * (1 - Math.exp(-dt * Math.LN2 / q.mitad * (e.abierto ? 0.7 : 1 + 3.5 * Math.exp(-e.rep / 7)))); n.foam -= cae; n.beer += cae * LIQ; n.max = Math.max(n.max, n.beer + n.foam)
   return n
 }
 /** El vaso ya servido, sin animación */
