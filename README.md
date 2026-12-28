@@ -4,50 +4,54 @@ Una web para hacer cerveza en casa: apunta tus elaboraciones, controla el almac�
 
 ![El grifo de la taberna, con los mandos de temperatura y gas](docs/grifo.webp)
 
-**Ir a:** [Instalar](#1-instalar) · [Entrar](#2-entrar) · [Parar](#3-parar) · [Arrancar](#4-arrancar) · [Actualizar](#5-actualizar) · [Copia de seguridad](#6-guardar-una-copia) · [Si algo falla](#si-algo-falla)
-
 No hace falta saber programar. Solo hay que copiar y pegar unas líneas.
 
-## Qué necesitas
+**Elige tu ordenador:** [macOS](#macos) · [Linux](#linux) · [Windows](#windows)
 
-- Un Mac o un ordenador con Linux, de 64 bits. Vale una Raspberry Pi 4 o 5 con el sistema de 64 bits.
-- Unos 5 GB libres y conexión a internet durante la instalación.
-- La contraseña con la que instalas programas en ese ordenador.
+**Necesitas** un ordenador de 64 bits, unos 5 GB libres, internet durante la instalación y la contraseña con la que instalas programas.
 
-¿Tienes Windows? Instala antes [WSL](https://learn.microsoft.com/es-es/windows/wsl/install), abre «Ubuntu» y sigue los pasos de Linux.
+Pulsa en cada línea para desplegarla.
 
-## 1. Instalar
+## macOS
+
+Para cualquier Mac con chip de Apple o Intel, con una versión de macOS reciente.
+
+<details>
+<summary><b>Descargar e instalar</b></summary>
 
 Se hace una sola vez.
 
-**Paso 1. Abre la Terminal.** Es una ventana donde se escriben órdenes.
+1. **Abre la Terminal.** Pulsa `Cmd` + `Espacio`, escribe `Terminal` y pulsa `Intro`.
+2. **Copia esta línea entera, pégala con `Cmd` + `V` y pulsa `Intro`:**
 
-- **Mac:** pulsa `Cmd` + `Espacio`, escribe `Terminal` y pulsa `Intro`.
-- **Linux:** pulsa `Ctrl` + `Alt` + `T`, o busca «Terminal» en el menú.
-
-**Paso 2. Copia esta línea entera, pégala en la Terminal y pulsa `Intro`:**
-
-```
+```bash
 curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh
 ```
 
-**Paso 3. Contesta a lo que te pregunte.** Para decir que sí, escribe `s` y pulsa `Intro`.
+3. **Contesta a lo que te pregunte.** Para decir que sí, escribe `s` y pulsa `Intro`.
 
 | Si aparece | Qué hacer |
 |---|---|
-| `Password` o `contraseña` | Escribe la de tu ordenador y pulsa `Intro`. **No se ve nada mientras escribes: es normal.** |
-| ¿Aceptas su licencia y lo instalo? | Solo en Mac. Se refiere a Docker, el programa que hace funcionar la web. Di que sí. |
-| ¿Quieres abrirla también desde el móvil y otros equipos de tu red? | Sí, si la quieres ver en el móvil. No, si solo la usarás en ese ordenador. |
+| Una ventana de Apple sobre «herramientas de línea de comandos» | Pulsa **Instalar** y espera. |
+| ¿Aceptas su licencia y lo instalo? | Es Docker Desktop, el programa que hace funcionar la web. Di que sí. |
+| `Password` | La contraseña con la que entras en tu Mac. **No se ve nada mientras escribes: es normal.** |
+| Una ventana de Docker | Acepta lo que pida. No hace falta crear una cuenta. |
+| ¿Quieres abrirla también desde el móvil…? | Sí, si la quieres ver en el móvil. |
 
-**Paso 4. Espera.** Tarda entre 2 y 15 minutos y salen muchas letras. Ha terminado cuando lees:
+4. **Espera** entre 2 y 15 minutos. Ha terminado cuando lees:
 
 ```
 Brau meister está funcionando.
 ```
 
-## 2. Entrar
+Se abre sola en el navegador.
 
-**En el mismo ordenador:** abre el navegador (Chrome, Safari, Firefox…) y escribe arriba, donde van las direcciones:
+</details>
+
+<details>
+<summary><b>Entrar</b></summary>
+
+**En el Mac:** abre el navegador y escribe arriba, donde van las direcciones:
 
 ```
 http://localhost:8080
@@ -55,114 +59,255 @@ http://localhost:8080
 
 Guárdala en favoritos. No tiene usuario ni contraseña.
 
-**Desde el móvil u otro ordenador:** tiene que estar en la misma wifi. La dirección sale al final de la instalación, junto a «Desde tu red». Se parece a esta, con otros números:
+**Desde el móvil u otro ordenador**, en la misma wifi: usa la dirección que salió al final de la instalación, junto a «Desde tu red». Se parece a `http://192.168.1.50:8080`, con otros números. Escríbela con `http://` delante.
 
+</details>
+
+<details>
+<summary><b>Arrancar</b></summary>
+
+Abre la Terminal, pega esto y pulsa `Intro`. Si Docker está cerrado, lo abre:
+
+```bash
+~/brau-meister/start.sh
 ```
-http://192.168.1.50:8080
-```
 
-Escríbela con `http://` delante. Si al instalar dijiste que no querías abrirla a la red, mira [cómo cambiarlo](#no-puedo-entrar-desde-el-móvil).
+Cuando diga `Brau meister está en marcha`, ya puedes entrar.
 
-## 3. Parar
+Para no tener que hacerlo cada vez que enciendes el Mac: abre **Docker**, entra en sus ajustes y activa que se inicie al iniciar sesión.
 
-Abre la Terminal, pega esto y pulsa `Intro`:
+</details>
 
-```
+<details>
+<summary><b>Parar</b></summary>
+
+```bash
 ~/brau-meister/stop.sh
 ```
 
 Tus datos se conservan.
 
-## 4. Arrancar
+</details>
 
-Abre la Terminal, pega esto y pulsa `Intro`:
-
-```
-~/brau-meister/start.sh
-```
-
-Cuando diga `Brau meister está en marcha`, ya puedes [entrar](#2-entrar).
-
-¿Hay que hacerlo cada vez que enciendes el ordenador?
-
-- **Linux:** no, arranca sola, salvo que la hubieras parado tú.
-- **Mac:** sí, o abre Docker y activa en sus ajustes que se inicie al encender el Mac.
-
-## 5. Actualizar
+<details>
+<summary><b>Actualizar</b></summary>
 
 Pega la misma línea de la instalación. Descarga lo nuevo y **no toca tus datos**.
 
-## 6. Guardar una copia
-
-1. Entra en la web y ve a **Copias e importar**. En el móvil está dentro de **Más**.
-2. Pulsa **Descargar una copia de todo**.
-3. Guarda ese archivo en otro sitio: un USB, la nube o tu correo.
-
-**Para recuperarla, o para llevar tus cervezas a otro ordenador:** entra en esa misma pantalla, elige el archivo y pulsa **Sustituir mis datos por…**. Lo que hubiera antes se cambia por lo de la copia.
-
-¿Vienes de la base de datos antigua de Access? Es igual, eligiendo el archivo `Brau meister_bs.mdb`.
-
-## Si algo falla
-
-### «Falta Docker» o «Docker no arranca»
-
-Reinicia el ordenador. En Mac, abre después la aplicación **Docker**, espera a que termine de cargar y acepta lo que pida. Luego usa [arrancar](#4-arrancar).
-
-### «curl: command not found»
-
-A tu Linux le falta un programa. En Ubuntu, Debian o Raspberry Pi, pega esto y repite la instalación:
-
-```
-sudo apt update && sudo apt install -y curl
+```bash
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh
 ```
 
-### «Otro programa usa el puerto 8080»
+</details>
 
-Instálala con otro número, por ejemplo el 8090:
+<details>
+<summary><b>Si algo falla</b></summary>
 
-```
+**«Docker no arranca» o «Falta Docker».** Abre la aplicación **Docker**, espera a que termine de cargar y acepta lo que pida. Luego vuelve a arrancar. Si sigue igual, reinicia el Mac.
+
+**«Docker Desktop pide macOS…».** Tu macOS es antiguo para Docker. Actualízalo en **Ajustes del Sistema > General > Actualización de software**.
+
+**«Otro programa usa el puerto 8080».** Instálala con otro número y entra después en `http://localhost:8090`:
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh -s -- --puerto 8090
 ```
 
-A partir de ahí, entra en `http://localhost:8090`.
+**No puedo entrar desde el móvil.** Comprueba que usa la misma wifi, no los datos ni una red de invitados. Si al instalar dijiste que no querías abrirla a tu red, pega esto y al final verás la dirección:
 
-### No puedo entrar desde el móvil
-
-1. Comprueba que el móvil usa la misma wifi, no los datos ni una red de invitados.
-2. Ábrela a tu red con esta línea. Al terminar verás la dirección para el móvil:
-
-```
+```bash
 ~/brau-meister/instalar.sh --red
 ```
 
-### La página no carga
+**La página no carga.** Arranca otra vez. Si sigue igual, pega esto, copia lo que salga y [abre un aviso](https://github.com/aarenzanaa/brau-meister/issues):
 
-Usa [arrancar](#4-arrancar). Si sigue igual, pega esto, copia lo que salga y [abre un aviso](https://github.com/aarenzanaa/brau-meister/issues):
-
-```
+```bash
 cd ~/brau-meister && docker compose logs --tail 50
 ```
 
-Si responde `permission denied`, escribe `sudo` delante de `docker` y repite.
+</details>
 
-## Desinstalar
+<details>
+<summary><b>Desinstalar</b></summary>
 
-Descarga antes una copia si quieres conservar tus cervezas. **Esto borra también los datos y no se puede deshacer:**
+Descarga antes una [copia](#guardar-y-recuperar-tus-datos) si quieres conservar tus cervezas. **Esto borra también los datos y no se puede deshacer:**
 
-```
+```bash
 cd ~/brau-meister && docker compose down -v
 ```
 
-Si responde `permission denied`, escribe `sudo` delante de `docker` y repite. Después borra la carpeta `brau-meister` de tu carpeta personal. Docker sigue instalado.
+Después borra la carpeta `brau-meister` de tu carpeta personal. Docker sigue instalado.
+
+</details>
+
+## Linux
+
+Para un PC o una Raspberry Pi 4 o 5 con el sistema de 64 bits.
+
+<details>
+<summary><b>Descargar e instalar</b></summary>
+
+Se hace una sola vez. Vale para Ubuntu, Debian, Raspberry Pi OS, Fedora, openSUSE, Arch y otros.
+
+1. **Abre la Terminal.** Pulsa `Ctrl` + `Alt` + `T`, o busca «Terminal» en el menú.
+2. **Copia esta línea entera, pégala con `Ctrl` + `Mayús` + `V` y pulsa `Intro`:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh
+```
+
+3. **Contesta a lo que te pregunte.** Para decir que sí, escribe `s` y pulsa `Intro`.
+
+| Si aparece | Qué hacer |
+|---|---|
+| `[sudo] password` o `contraseña` | La de tu usuario. **No se ve nada mientras escribes: es normal.** |
+| ¿Quieres abrirla también desde el móvil…? | Sí, si la quieres ver en el móvil o si ese equipo no tiene pantalla. |
+
+4. **Espera** entre 2 y 15 minutos. Docker se instala solo si no lo tienes. Ha terminado cuando lees:
+
+```
+Brau meister está funcionando.
+```
+
+</details>
+
+<details>
+<summary><b>Entrar</b></summary>
+
+**En el mismo ordenador:** abre el navegador y escribe arriba, donde van las direcciones:
+
+```
+http://localhost:8080
+```
+
+Guárdala en favoritos. No tiene usuario ni contraseña.
+
+**Desde el móvil u otro ordenador**, en la misma wifi: usa la dirección que salió al final de la instalación, junto a «Desde tu red». Se parece a `http://192.168.1.50:8080`, con otros números. Escríbela con `http://` delante.
+
+</details>
+
+<details>
+<summary><b>Arrancar</b></summary>
+
+Al encender el ordenador arranca sola. Si la habías parado tú, pega esto y pulsa `Intro`:
+
+```bash
+~/brau-meister/start.sh
+```
+
+Cuando diga `Brau meister está en marcha`, ya puedes entrar.
+
+</details>
+
+<details>
+<summary><b>Parar</b></summary>
+
+```bash
+~/brau-meister/stop.sh
+```
+
+Tus datos se conservan. No volverá a arrancar sola hasta que uses `start.sh`.
+
+</details>
+
+<details>
+<summary><b>Actualizar</b></summary>
+
+Pega la misma línea de la instalación. Descarga lo nuevo y **no toca tus datos**.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh
+```
+
+</details>
+
+<details>
+<summary><b>Si algo falla</b></summary>
+
+**«curl: command not found».** Falta un programa. En Ubuntu, Debian o Raspberry Pi OS, pega esto y repite la instalación:
+
+```bash
+sudo apt update && sudo apt install -y curl
+```
+
+**«Este usuario no tiene sudo».** Tu usuario no puede instalar programas. Pide ayuda a quien administra el ordenador, o entra como `root`.
+
+**«Docker está instalado pero no arranca».** Reinicia el ordenador y repite la instalación.
+
+**«Otro programa usa el puerto 8080».** Instálala con otro número y entra después en `http://localhost:8090`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh -s -- --puerto 8090
+```
+
+**No puedo entrar desde el móvil.** Comprueba que usa la misma wifi, no los datos ni una red de invitados. Si al instalar dijiste que no querías abrirla a tu red, pega esto y al final verás la dirección:
+
+```bash
+~/brau-meister/instalar.sh --red
+```
+
+**La página no carga.** Arranca otra vez. Si sigue igual, pega esto, copia lo que salga y [abre un aviso](https://github.com/aarenzanaa/brau-meister/issues):
+
+```bash
+cd ~/brau-meister && sudo docker compose logs --tail 50
+```
+
+</details>
+
+<details>
+<summary><b>Desinstalar</b></summary>
+
+Descarga antes una [copia](#guardar-y-recuperar-tus-datos) si quieres conservar tus cervezas. **Esto borra también los datos y no se puede deshacer:**
+
+```bash
+cd ~/brau-meister && sudo docker compose down -v
+```
+
+Después borra la carpeta `brau-meister` de tu carpeta personal. Docker sigue instalado.
+
+</details>
+
+## Windows
+
+<details>
+<summary><b>Instalar en Windows</b></summary>
+
+Instala antes [WSL](https://learn.microsoft.com/es-es/windows/wsl/install), que añade Linux a Windows. Después abre «Ubuntu» desde el menú Inicio y sigue el apartado de [Linux](#linux). Este camino está sin probar.
+
+</details>
+
+## Guardar y recuperar tus datos
+
+Igual en todos los sistemas, desde la propia web.
+
+<details>
+<summary><b>Guardar una copia</b></summary>
+
+1. Entra en **Copias e importar**. En el móvil está dentro de **Más**.
+2. Pulsa **Descargar una copia de todo**.
+3. Guarda el archivo en otro sitio: un USB, la nube o tu correo.
+
+</details>
+
+<details>
+<summary><b>Recuperar una copia o pasarla a otro ordenador</b></summary>
+
+1. Entra en **Copias e importar**.
+2. Elige el archivo de la copia.
+3. Pulsa **Sustituir mis datos por…**. Lo que hubiera antes se cambia por lo de la copia.
+
+¿Vienes de la base de datos antigua de Access? Es igual, eligiendo el archivo `Brau meister_bs.mdb`.
+
+</details>
 
 ## Importante
 
-No tiene contraseña: cualquiera que esté en tu red puede ver y cambiar los datos si la abriste a la red. **No la publiques en internet.**
+No tiene contraseña: si la abres a tu red, cualquiera que esté en ella puede ver y cambiar los datos. **No la publiques en internet.**
 
----
+## Para quien sabe un poco más
 
 <details>
-<summary><b>Para quien sabe un poco más</b></summary>
+<summary><b>Opciones, estructura y desarrollo</b></summary>
 
 ### Opciones del instalador
 
