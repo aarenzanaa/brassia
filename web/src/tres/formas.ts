@@ -1,18 +1,20 @@
 import * as THREE from 'three'
+import { ligero } from './calidad'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 type P = [number, number]
 export const rnd = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x) }
 /** Trozo de cilindro con la textura a escala real. El ángulo 0 mira al frente */
 export function arco(r: number, y0: number, y1: number, a0: number, a1: number, tile = 1.6) {
-  const g = new THREE.CylinderGeometry(r, r, y1 - y0, Math.max(8, Math.ceil(72 * (a1 - a0) / 6.283)), 1, true, a0, a1 - a0), uv = g.attributes.uv; g.translate(0, (y0 + y1) / 2, 0)
+  const g = new THREE.CylinderGeometry(r, r, y1 - y0, Math.max(8, Math.ceil((ligero ? 40 : 72) * (a1 - a0) / 6.283)), 1, true, a0, a1 - a0), uv = g.attributes.uv; g.translate(0, (y0 + y1) / 2, 0)
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (a0 + uv.getX(i) * (a1 - a0)) * Math.max(1, Math.round(r * 6.283 / tile)) / 6.283, (y0 + uv.getY(i) * (y1 - y0)) / tile)
   return g
 }
 /** Cilindro con un hueco rectangular al frente */
 export const conHueco = (r: number, h: number, a: number, w0: number, w1: number) => mergeGeometries([arco(r, 0, w0, -Math.PI, Math.PI), arco(r, w1, h, -Math.PI, Math.PI), arco(r, w0, w1, a, Math.PI * 2 - a)])!
 /** Perfil suave girado sobre su eje */
-export function torno(pts: P[], n = 96, suave = true, tile = 1.6) {
-  const v = pts.map(p => new THREE.Vector2(...p)), q = suave ? new THREE.SplineCurve(v).getPoints(pts.length * 8) : v; q.forEach(p => { p.x = Math.max(0, p.x) })
+export function torno(pts: P[], lados = 96, suave = true, tile = 1.6) {
+  const n = ligero ? Math.ceil(lados / 2) : lados
+  const v = pts.map(p => new THREE.Vector2(...p)), q = suave ? new THREE.SplineCurve(v).getPoints(pts.length * (ligero ? 4 : 7)) : v; q.forEach(p => { p.x = Math.max(0, p.x) })
   const g = new THREE.LatheGeometry(q, n), uv = g.attributes.uv, pos = g.attributes.position, R = Math.max(...pts.map(p => p[0]))
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(R * 6.283 / tile)), pos.getY(i) / tile); return g
 }
@@ -35,18 +37,18 @@ export function tornillos(R: number, w: number, h: number, y: number, ancho: num
   return mergeGeometries(parts)!
 }
 /** Remaches repartidos en un aro */
-export function remaches(R: number, y: number, n: number, s = 0.022) { const parts = Array.from({ length: n }, (_, i) => { const g = new THREE.SphereGeometry(s, 10, 6), a = i / n * 6.283; g.translate(Math.sin(a) * R, y, Math.cos(a) * R); return g }); return mergeGeometries(parts)! }
+export function remaches(R: number, y: number, n: number, s = 0.022) { const parts = Array.from({ length: n }, (_, i) => { const g = new THREE.SphereGeometry(s, 8, 5), a = i / n * 6.283; g.translate(Math.sin(a) * R, y, Math.cos(a) * R); return g }); return mergeGeometries(parts)! }
 export function tubo(pts: [number, number, number][], r: number, codo = 0.16, seg = 14) {
   const v = pts.map(p => new THREE.Vector3(...p)), path = new THREE.CurvePath<THREE.Vector3>(); let from = v[0]
   for (let i = 1; i < v.length; i++) { const last = i === v.length - 1, d = v[i].clone().sub(v[i - 1]).normalize(), end = last ? v[i] : v[i].clone().addScaledVector(d, -codo); path.add(new THREE.LineCurve3(from, end)); if (!last) { const out = v[i].clone().addScaledVector(v[i + 1].clone().sub(v[i]).normalize(), codo); path.add(new THREE.QuadraticBezierCurve3(end, v[i], out)); from = out } }
-  return new THREE.TubeGeometry(path as unknown as THREE.Curve<THREE.Vector3>, 120, r, seg)
+  return new THREE.TubeGeometry(path as unknown as THREE.Curve<THREE.Vector3>, ligero ? 48 : 96, r, ligero ? 8 : seg)
 }
 /** Grano de cebada */
-export function cebada() { const g = new THREE.SphereGeometry(1, 10, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 0.36 * (1 - 0.25 * y), z = p.getZ(i); p.setXYZ(i, p.getX(i) * w, y, z * w + (z > 0.6 ? -0.07 : 0)) } g.computeVertexNormals(); return g }
+export function cebada() { const g = new THREE.SphereGeometry(1, 7, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 0.36 * (1 - 0.25 * y), z = p.getZ(i); p.setXYZ(i, p.getX(i) * w, y, z * w + (z > 0.6 ? -0.07 : 0)) } g.computeVertexNormals(); return g }
 /** Flor de lúpulo: brácteas en espiral */
 export function flor() {
   const parts: THREE.BufferGeometry[] = []
-  for (let i = 0; i < 30; i++) { const t = i / 29, g = new THREE.SphereGeometry(0.3, 7, 5, 0, Math.PI * 2, 0, Math.PI * 0.5), y = 0.62 - t * 1.25, r = 0.46 * Math.sin(Math.PI * (0.14 + 0.8 * t)); g.scale(0.85, 0.5, 1.35); g.rotateX(1.15 - t * 0.35); g.translate(0, 0, r); g.rotateY(i * 2.4); g.translate(0, y, 0); parts.push(g) }
+  for (let i = 0; i < 30; i++) { const t = i / 29, g = new THREE.SphereGeometry(0.3, 6, 3, 0, Math.PI * 2, 0, Math.PI * 0.5), y = 0.62 - t * 1.25, r = 0.46 * Math.sin(Math.PI * (0.14 + 0.8 * t)); g.scale(0.85, 0.5, 1.35); g.rotateX(1.15 - t * 0.35); g.translate(0, 0, r); g.rotateY(i * 2.4); g.translate(0, y, 0); parts.push(g) }
   return mergeGeometries(parts)!
 }
 /** Panel plano entre cuatro esquinas, con grosor visual por las dos caras */

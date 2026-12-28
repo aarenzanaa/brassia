@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { ligero } from './calidad'
 import * as T from './texturas'
 const rep = (t: THREE.Texture, x: number, y = x) => { const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c }
 const v2 = (x: number) => new THREE.Vector2(x, x)
@@ -8,7 +9,7 @@ function crear() {
   const acero = new THREE.MeshPhysicalMaterial({ color: '#d2d6da', metalness: 1, roughness: 0.3, roughnessMap: b.rough, normalMap: b.normal, normalScale: v2(0.06) })
   const cobre = new THREE.MeshPhysicalMaterial({ color: '#e59a6d', metalness: 1, roughness: 0.27, map: m.color, roughnessMap: m.rough, normalMap: m.normal, normalScale: v2(0.2), clearcoat: 0.25, clearcoatRoughness: 0.15 })
   const cristal = new THREE.MeshPhysicalMaterial({ color: '#000000', metalness: 0, roughness: 0.02, envMapIntensity: 0.3, specularIntensity: 1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-  const vaso = cristal.clone(); vaso.envMapIntensity = 0.11; vaso.side = THREE.FrontSide
+  const vaso = cristal.clone(); vaso.envMapIntensity = 0.075; vaso.side = THREE.FrontSide
   const cono = acero.clone(); cono.roughness = 0.62; cono.color.set('#eef1f5'); cono.metalness = 0.72
   return {
     acero, cobre, cristal, vaso, cono,
@@ -36,6 +37,8 @@ function crear() {
     sombra: new THREE.MeshBasicMaterial({ map: T.contacto(), color: '#1c130a', transparent: true, opacity: 0.6, depthWrite: false })
   }
 }
-export const mats = () => (cache ??= crear())
+export const mats = () => (cache ??= ligero ? aligerar(crear()) : crear())
+/** Sin capas de barniz ni efectos caros en móviles */
+function aligerar<X extends Record<string, THREE.Material>>(m: X) { for (const x of Object.values(m)) if (x instanceof THREE.MeshPhysicalMaterial) { x.clearcoat = 0; x.anisotropy = 0; x.sheen = 0 } return m }
 /** Líquido con refracción: el color se intensifica con el espesor */
-export function liquido(hex: string, grosor: number, turbio: number) { return new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: grosor, ior: 1.33, attenuationColor: new THREE.Color(hex), attenuationDistance: grosor * 0.62, roughness: 0.03 + turbio * 0.035, emissive: new THREE.Color(hex), emissiveIntensity: 0.05, specularIntensity: 0.6, envMapIntensity: 0.4 }) }
+export function liquido(hex: string, grosor: number, turbio: number) { if (ligero) { const c = new THREE.Color(hex), hondo = c.clone().multiply(new THREE.Color(c.r ** 0.5, c.g ** 0.5, c.b ** 0.5)); return new THREE.MeshPhysicalMaterial({ color: hondo, transparent: true, opacity: Math.min(0.96, 0.84 + turbio * 0.02), roughness: 0.12, emissive: hondo, emissiveIntensity: 0.16, specularIntensity: 0.4, envMapIntensity: 0.3 }) } return new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: grosor, ior: 1.33, attenuationColor: new THREE.Color(hex), attenuationDistance: grosor * 0.62, roughness: 0.03 + turbio * 0.035, emissive: new THREE.Color(hex), emissiveIntensity: 0.05, specularIntensity: 0.6, envMapIntensity: 0.4 }) }

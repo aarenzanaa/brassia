@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { aprender, ajustePara, catalogo, equipoDe, existencias, gastosFijos, NO_TUNING, simulate, toRecipe, toStyle, WATERS, type Aprendido, type Datos, type Equipment, type Recipe, type Stage, type TableName, type Tuning } from '../../engine/src/index'
 
-export type View = 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
+export type View = 'grifo' | 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
 export const STAGES: { id: Stage; tab: string; title: string; text: string }[] = [
   { id: 'molienda', tab: 'Grano', title: '¿Cuánta y con qué malta?', text: 'Elige los litros y las maltas. Es lo que da el alcohol y el color.' },
   { id: 'macerado', tab: 'Macerado', title: 'El agua y el grano', text: 'Más caliente, más cuerpo. Más fresco, más alcohol.' },
@@ -14,10 +14,10 @@ export interface Importacion { nombre: string; fecha: string; report: { tabla: s
 interface State {
   ready: boolean; error: string; datos: Datos; simulaciones: Simulacion[]; equipo: Equipment; equipos: Equipment[]; importacion: Importacion | null; base: string
   recipe: Recipe; recipeId: string; saved: Recipe | null; past: Recipe[]; future: Recipe[]
-  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; fin: boolean; sucio: boolean
+  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; tira: number | null; fin: boolean; sucio: boolean
 }
 const KEY = 'brassia-borrador-2'
-export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: false, sucio: false, stage: 0, cam: 0, p: null, playing: false, toast: '', brew: null } as unknown as State))
+export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: false, sucio: false, tira: null, stage: 0, cam: 0, p: null, playing: false, toast: '', brew: null } as unknown as State))
 export const { getState: get, setState: set } = useStore
 
 /* ---------- Servidor ---------- */

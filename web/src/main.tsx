@@ -6,6 +6,7 @@ import Almacen from './Almacen'
 import Brew from './Brew'
 import Cuaderno from './Cuaderno'
 import { Archivo, Editor, Equipo, MasView } from './Datos'
+import Grifo from './Grifo'
 import Inicio from './Inicio'
 import Predict from './Predict'
 import { cargar, get, redo, say, set, undo, useResult, useStore, type View } from './store'
@@ -14,12 +15,12 @@ type Item = [View, string, string]
 const GROUPS: [string, Item[]][] = [
   ['', [['inicio', 'Inicio', 'M4 11 12 4l8 7v9h-5v-6H9v6H4Z']]],
   ['Elaborar', [['hacer', 'Hacer cerveza', 'M6 3h9v18H6ZM15 7h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3M9 7v10M12 7v10'], ['probar', 'Probar cambios', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6']]],
-  ['Registro', [['cervezas', 'Mis cervezas', 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2ZM9 9h6M9 13h6'], ['almacen', 'Almacén', 'M3 9 12 4l9 5v11H3ZM8 20v-7h8v7']]],
+  ['Registro', [['grifo', 'Tirar del grifo', 'M9 3h4v7H9ZM11 10v3M7 13h10v3h-3M8 16h8l-1 5H9Z'], ['cervezas', 'Mis cervezas', 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2ZM9 9h6M9 13h6'], ['almacen', 'Almacén', 'M3 9 12 4l9 5v11H3ZM8 20v-7h8v7']]],
   ['Herramientas', [['calculadoras', 'Calculadoras', 'M6 3h12v18H6ZM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01'], ['equipo', 'Mi equipo', 'M5 5h14l-5 8v6h-4v-6Z'], ['copias', 'Copias e importar', 'M12 3v11M8 10l4 4 4-4M4 17v4h16v-4'], ['tablas', 'Todas las tablas', 'M4 5h16v14H4ZM4 10h16M4 14.5h16M10 5v14']]],
   ['Más', [['mas', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']]]]
 const CORTO: Partial<Record<View, string>> = { hacer: 'Elaborar', cervezas: 'Cervezas' }
-const PAGES: Record<View, () => React.ReactNode> = { inicio: Inicio, hacer: Brew, probar: Predict, cervezas: Cuaderno, almacen: Almacen, mas: MasView, calculadoras: Utiles, equipo: Equipo, copias: Archivo, tablas: Editor }
-const PARENT: Partial<Record<View, View>> = { probar: 'hacer', calculadoras: 'mas', equipo: 'mas', copias: 'mas', tablas: 'mas' }
+const PAGES: Record<View, () => React.ReactNode> = { grifo: Grifo, inicio: Inicio, hacer: Brew, probar: Predict, cervezas: Cuaderno, almacen: Almacen, mas: MasView, calculadoras: Utiles, equipo: Equipo, copias: Archivo, tablas: Editor }
+const PARENT: Partial<Record<View, View>> = { probar: 'hacer', grifo: 'cervezas', calculadoras: 'mas', equipo: 'mas', copias: 'mas', tablas: 'mas' }
 const OLD: Record<string, View> = { elaborar: 'hacer', predecir: 'probar', cuaderno: 'cervezas', utiles: 'calculadoras', datos: 'mas' }
 const fromHash = () => { const h = location.hash.slice(1); set({ view: h in PAGES ? h as View : OLD[h] ?? 'inicio' }) }
 function Tint() { const s = useResult(); useEffect(() => { document.documentElement.style.setProperty('--beer', s.hex) }, [s.hex]); return null }
@@ -31,9 +32,11 @@ function App() {
     addEventListener('keydown', key); addEventListener('beforeunload', leave); return () => { removeEventListener('hashchange', fromHash); removeEventListener('keydown', key); removeEventListener('beforeunload', leave) } }, [])
   useEffect(() => { if (ready && view !== (location.hash.slice(1) || 'inicio')) location.hash = view }, [view, ready])
   useEffect(() => { scrollTo(0, 0) }, [view])
+  // con la portada ya a la vista, se adelanta la descarga del 3D (salvo con el ahorro de datos activado)
+  useEffect(() => { if (!ready || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; const t = setTimeout(() => void import('./Scene').catch(() => {}), 1200); return () => clearTimeout(t) }, [ready])
   if (!ready) return <div className="boot"><strong className="logo"><i aria-hidden="true" />Brassia</strong><p>{error || 'Abriendo tus cervezas…'}</p>{error && <button type="button" className="blue" onClick={() => void cargar(true)}>Reintentar</button>}</div>
-  const main = PARENT[view] ?? view, go = (e: React.MouseEvent, v: View) => { if (get().sucio) { e.preventDefault(); say('Tienes cambios sin guardar. Guárdalos o descártalos primero.') } else if (v === 'cervezas') set({ brew: null }) }
-  return <><Tint /><aside><a className="logo" href="#inicio" onClick={e => go(e, 'inicio')}><i aria-hidden="true" />Brassia</a><nav aria-label="Secciones">{GROUPS.map(([g, items], k) => <div key={g} className={'group' + (g === 'Más' ? ' solo-movil' : '')}>{g && g !== 'Más' && <h2 id={'g' + k}>{g}</h2>}<ul aria-labelledby={g && g !== 'Más' ? 'g' + k : undefined}>{items.map(([v, n, icon]) => <li key={v} data-c={v} className={v === 'probar' || PARENT[v] === 'mas' ? 'solo-ancho' : ''}><a href={'#' + v} aria-current={v === view ? 'page' : undefined} className={v === main ? 'en' : ''} onClick={e => go(e, v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span className="largo">{n}</span><span className="corto" aria-hidden="true">{CORTO[v] ?? n}</span></a></li>)}</ul></div>)}</nav></aside>
+  const main = PARENT[view] ?? view, go = (e: React.MouseEvent, v: View) => { if (get().sucio) { e.preventDefault(); say('Tienes cambios sin guardar. Guárdalos o descártalos primero.') } else if (v === 'cervezas') set({ brew: null }); else if (v === 'grifo') set({ tira: get().brew ?? get().tira }) }
+  return <><Tint /><aside><a className="logo" href="#inicio" onClick={e => go(e, 'inicio')}><i aria-hidden="true" />Brassia</a><nav aria-label="Secciones">{GROUPS.map(([g, items], k) => <div key={g} className={'group' + (g === 'Más' ? ' solo-movil' : '')}>{g && g !== 'Más' && <h2 id={'g' + k}>{g}</h2>}<ul aria-labelledby={g && g !== 'Más' ? 'g' + k : undefined}>{items.map(([v, n, icon]) => <li key={v} data-c={v} className={v === 'probar' || v === 'grifo' || PARENT[v] === 'mas' ? 'solo-ancho' : ''}><a href={'#' + v} aria-current={v === view ? 'page' : undefined} className={v === main ? 'en' : ''} onClick={e => go(e, v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span className="largo">{n}</span><span className="corto" aria-hidden="true">{CORTO[v] ?? n}</span></a></li>)}</ul></div>)}</nav></aside>
     <div className="content" data-c={view}><Page /></div><div className={'toast' + (toast ? ' on' : '')} role="status">{toast}</div></>
 }
 createRoot(document.getElementById('root')!).render(<App />)

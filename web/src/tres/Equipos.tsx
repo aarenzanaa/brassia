@@ -4,30 +4,34 @@ import * as THREE from 'three'
 import type { Recipe, Result } from '../../../engine/src/index'
 import { levels } from '../levels'
 import { arco, cebada, conHueco, flor, marco, panel, remaches, rnd, torno, tornillos, tubo } from './formas'
+import { ligero } from './calidad'
+import { still } from './Lienzo'
 import { liquido, mats } from './materiales'
 import * as T from './texturas'
 export const clamp = THREE.MathUtils.clamp
-export const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export type Live = React.MutableRefObject<ReturnType<typeof levels>>
 type Mat = THREE.Material
-function useGeo<X extends Record<string, THREE.BufferGeometry>>(f: () => X, deps: unknown[]) { const g = useMemo(f, deps); useEffect(() => () => Object.values(g).forEach(x => x.dispose()), [g]); return g }
-const useLiquido = (hex: string, grosor: number, turbio: number) => { const m = useMemo(() => liquido(hex, grosor, turbio), [hex, grosor, turbio]); useEffect(() => () => m.dispose(), [m]); return m }
+export function useGeo<X extends Record<string, THREE.BufferGeometry>>(f: () => X, deps: unknown[]) { const g = useMemo(f, deps); useEffect(() => () => Object.values(g).forEach(x => x.dispose()), [g]); return g }
+export const useLiquido = (hex: string, grosor: number, turbio: number) => { const m = useMemo(() => liquido(hex, grosor, turbio), [hex, grosor, turbio]); useEffect(() => () => m.dispose(), [m]); return m }
 /** Pieza opaca: da y recibe sombra */
-const Z = ({ g, m, ...p }: { g: THREE.BufferGeometry; m: Mat } & Omit<ThreeElements['mesh'], 'geometry' | 'material'>) => <mesh geometry={g} material={m} castShadow receiveShadow {...p} />
-const G = { cil: new THREE.CylinderGeometry(1, 1, 1, 40), caja: new THREE.BoxGeometry(1, 1, 1), bola: new THREE.SphereGeometry(1, 28, 20), disco: new THREE.CircleGeometry(1, 64), toro: new THREE.TorusGeometry(1, 0.2, 14, 48), hex: new THREE.CylinderGeometry(1, 1, 1, 6), plano: new THREE.PlaneGeometry(1, 1), cebada: cebada(), flor: flor(), aro: new THREE.TorusGeometry(1, 0.035, 16, 96) }
+const FIJO = { fijo: true }, MUEVE = { mueve: true }
+export const Z = ({ g, m, ...p }: { g: THREE.BufferGeometry; m: Mat } & Omit<ThreeElements['mesh'], 'geometry' | 'material'>) => <mesh geometry={g} material={m} castShadow receiveShadow userData={FIJO} {...p} />
+export const G = { cil: new THREE.CylinderGeometry(1, 1, 1, ligero ? 28 : 40), caja: new THREE.BoxGeometry(1, 1, 1), bola: new THREE.SphereGeometry(1, 20, 14), disco: new THREE.CircleGeometry(1, 64), toro: new THREE.TorusGeometry(1, 0.2, 10, 36), hex: new THREE.CylinderGeometry(1, 1, 1, 6), plano: new THREE.PlaneGeometry(1, 1), burbuja: new THREE.IcosahedronGeometry(1, 1), cebada: cebada(), flor: flor(), aro: new THREE.TorusGeometry(1, 0.035, ligero ? 8 : 12, ligero ? 48 : 80) }
 
-export function Particles({ n, geo, mat, on, move, sombra }: { n: number; geo: THREE.BufferGeometry; mat: Mat; sombra?: boolean; on: () => number; move: (i: number, t: number, o: THREE.Object3D) => void }) {
-  const ref = useRef<THREE.InstancedMesh>(null), o = useMemo(() => new THREE.Object3D(), [])
+export function Particles({ n: total, geo, mat, on, move, sombra }: { n: number; geo: THREE.BufferGeometry; mat: Mat; sombra?: boolean; on: () => number; move: (i: number, t: number, o: THREE.Object3D) => void }) {
+  const n = ligero ? Math.ceil(total * 0.55) : total, ref = useRef<THREE.InstancedMesh>(null), o = useMemo(() => new THREE.Object3D(), [])
   useFrame(({ clock }) => { const m = ref.current; if (!m) return; const k = on(); m.visible = k > 0.02; if (!m.visible) return; m.count = Math.max(1, Math.round(n * Math.min(1, k))); for (let i = 0; i < m.count; i++) { o.scale.setScalar(1); o.rotation.set(0, 0, 0); move(i, still ? i * 0.37 : clock.elapsedTime, o); o.updateMatrix(); m.setMatrixAt(i, o.matrix) } m.instanceMatrix.needsUpdate = true })
   return <instancedMesh ref={ref} args={[geo, mat, n]} frustumCulled={false} castShadow={sombra} receiveShadow={sombra} />
 }
 /** Vapor con textura de humo, siempre de cara a la cámara */
-function Vapor({ n, r, y, alto, tam, fuerza, on }: { n: number; r: number; y: number; alto: number; tam: number; fuerza: number; on: () => number }) {
+export function Vapor({ n, r, y, alto, tam, fuerza, on }: { n: number; r: number; y: number; alto: number; tam: number; fuerza: number; on: () => number }) {
   const g = useRef<THREE.Group>(null), map = T.vapor()
   useFrame(({ clock }) => { const k = on(); g.current?.children.forEach((c, i) => { const s = c as THREE.Sprite, t = still ? i * 0.53 : clock.elapsedTime, q = (t * (0.1 + rnd(i, 5) * 0.05) + rnd(i, 1)) % 1; s.visible = k > 0.03; s.position.set((rnd(i, 2) - 0.5) * r + Math.sin(t * 0.7 + i) * 0.16 * q, y + q * alto, (rnd(i, 3) - 0.5) * r); s.scale.setScalar(tam * (0.45 + q * 1.5)); const m = s.material as THREE.SpriteMaterial; m.opacity = fuerza * k * Math.sin(Math.PI * q) ** 1.2; m.rotation = i + q * 1.4 }) })
   return <group ref={g}>{Array.from({ length: n }, (_, i) => <sprite key={i}><spriteMaterial map={map} transparent depthWrite={false} color="#ffffff" /></sprite>)}</group>
 }
-const burbuja = () => (blanca ??= new THREE.MeshStandardMaterial({ color: '#fffdf4', roughness: 0.25, emissive: '#fff6df', emissiveIntensity: 0.25 })); let blanca: THREE.MeshStandardMaterial | undefined
+/** Culo macizo del vaso */
+export const vidrio = () => ligero ? new THREE.MeshPhysicalMaterial({ color: '#e8f2f7', transparent: true, opacity: 0.35, roughness: 0.03 }) : new THREE.MeshPhysicalMaterial({ transmission: 1, thickness: 0.35, ior: 1.5, roughness: 0.02, color: '#f4fbff' })
+export const burbuja = () => (blanca ??= new THREE.MeshStandardMaterial({ color: '#fffdf4', roughness: 0.25, emissive: '#fff6df', emissiveIntensity: 0.25 })); let blanca: THREE.MeshStandardMaterial | undefined
 function Liquido({ r, h, m, level, onda }: { r: number; h: number; m: Mat; level: () => number; onda?: () => number }) {
   const ref = useRef<THREE.Mesh>(null)
   useFrame(({ clock }) => { const q = ref.current; if (!q) return; const k = clamp(level(), 0, 1); q.visible = k > 0.004; q.scale.set(r, Math.max(0.001, k * h * (1 + (still ? 0 : (onda?.() ?? 0) * Math.sin(clock.elapsedTime * 9) * 0.006))), r); q.position.y = 0.06 + q.scale.y / 2 })
@@ -89,7 +93,7 @@ export function Mill({ r, live }: { r: Recipe; live: Live }) {
       {[-0.3, 0.3].flatMap(x => [0.3, -0.3].map(z => <Z key={`${x}${z}`} g={G.cil} m={M.pulido} position={[x * 1.55, 0.35, z]} scale={[0.03, 0.03, 0.03]} />))}
       <mesh ref={a} geometry={g.rod} material={M.rodillo} position-x={-(R + gap)} rotation-x={Math.PI / 2} castShadow receiveShadow /><mesh ref={b} geometry={g.rod} material={M.rodillo} position-x={R + gap} rotation-x={Math.PI / 2} castShadow receiveShadow />
       {[-1, 1].map(s => <group key={s} position={[s * (R + gap), 0, 0.32]}><Z g={G.cil} m={M.pulido} rotation-x={Math.PI / 2} scale={[0.07, 0.03, 0.07]} /><Z g={G.cil} m={M.laton} rotation-x={Math.PI / 2} position-z={0.01} scale={[0.045, 0.03, 0.045]} /></group>)}
-      <group ref={man} position={[R + gap, 0, 0.36]}><Z g={G.cil} m={M.pulido} rotation-x={Math.PI / 2} position-z={0.04} scale={[0.035, 0.12, 0.035]} /><Z g={G.caja} m={M.pulido} position={[0, -0.14, 0.09]} scale={[0.05, 0.34, 0.022]} /><Z g={G.cil} m={M.roble} rotation-x={Math.PI / 2} position={[0, -0.29, 0.18]} scale={[0.042, 0.17, 0.042]} /></group>
+      <group ref={man} userData={MUEVE} position={[R + gap, 0, 0.36]}><Z g={G.cil} m={M.pulido} rotation-x={Math.PI / 2} position-z={0.04} scale={[0.035, 0.12, 0.035]} /><Z g={G.caja} m={M.pulido} position={[0, -0.14, 0.09]} scale={[0.05, 0.34, 0.022]} /><Z g={G.cil} m={M.roble} rotation-x={Math.PI / 2} position={[0, -0.29, 0.18]} scale={[0.042, 0.17, 0.042]} /></group>
       <Z g={G.caja} m={M.acero} position-y={-0.325} scale={[1.18, 0.03, 0.8]} />
     </group>
     {[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => <group key={`${x}${z}`}><Z g={G.caja} m={M.acero} position={[x * 0.555, 0.68, z * 0.35]} scale={[0.065, 1.3, 0.065]} /><Z g={G.cil} m={M.goma} position={[x * 0.555, 0.02, z * 0.35]} scale={[0.055, 0.05, 0.055]} /></group>)}
@@ -111,7 +115,7 @@ export function MashTun({ r, s, live, color }: { r: Recipe; s: Result; live: Liv
     <group ref={cama} position-y={0.06}><mesh geometry={G.cil} position-y={0.5} scale={[R * 0.955, 1, R * 0.955]} material={M.grano} /></group>
     <Particles n={160} geo={G.cebada} mat={suelto} on={() => level() > 0.02 ? 1 : 0} move={(i, t, o) => { const a = rnd(i, 1) * 6.28 + t * 0.5, q = Math.sqrt(rnd(i, 2)) * R * 0.9; o.position.set(Math.sin(a) * q, sup() - 0.012 - rnd(i, 3) ** 3 * sup() * 0.4, Math.cos(a) * q); o.rotation.set(1.4, a * 3, i); o.scale.setScalar(0.036) }} />
     <Liquido r={R * 0.955} h={h - 0.1} m={m} level={level} />
-    <group ref={pala} position-y={h * 0.5}><Z g={G.cil} m={M.pulido} position-y={h * 0.2} scale={[0.032, h * 0.95, 0.032]} /><Z g={g.aspa} m={M.pulido} /><Z g={g.aspa} m={M.pulido} position-y={-0.42 * k} rotation-y={1.5} /></group>
+    <group ref={pala} userData={MUEVE} position-y={h * 0.5}><Z g={G.cil} m={M.pulido} position-y={h * 0.2} scale={[0.032, h * 0.95, 0.032]} /><Z g={g.aspa} m={M.pulido} /><Z g={g.aspa} m={M.pulido} position-y={-0.42 * k} rotation-y={1.5} /></group>
     <Z g={G.caja} m={M.acero} position-y={h + 0.06} scale={[R * 2.06, 0.05, 0.24]} />{[-1, 1].map(x => <Z key={x} g={G.hex} m={M.pulido} position={[x * R * 0.95, h + 0.1, 0]} scale={[0.04, 0.04, 0.04]} />)}
     <Z g={g.motor} m={M.pulido} position-y={h + 0.09} />{[0.08, 0.13, 0.18, 0.23].map(y => <Z key={y} g={G.aro} m={M.negro} rotation-x={Math.PI / 2} position-y={h + 0.09 + y} scale={[0.205, 0.205, 0.5]} />)}<Z g={G.caja} m={M.negro} position={[0.19, h + 0.3, 0.05]} scale={[0.13, 0.15, 0.16]} />
     <Asas R={R} y={h * 0.75} m={M.pulido} /><Valvula R={R} y={h * 0.1 + 0.03} /><Termometro t={r.mash.steps[0]?.temp ?? 66} max={100} R={R} a={-0.92} y={h * 0.55} />
@@ -126,8 +130,8 @@ export function Kettle({ r, s, live }: { r: Recipe; s: Result; live: Live }) {
     <Cuba R={R} h={h} mat={M.cobre} dentro={M.aceroDentro} aro={M.laton} />
     <group position-y={h}><Z g={g.cupula} m={M.cobre} /><Z g={g.rem} m={M.laton} /><Z g={g.cuello} m={M.laton} position-y={R * 1.25} /><Z g={g.boca} m={M.laton} position-y={R * 1.83} />
       <group position={[0, R * 0.52, 0]} rotation-y={0.5}><group position-z={R * 0.8} rotation-x={0.98}><Z g={G.aro} m={M.laton} rotation-x={Math.PI / 2} scale={[0.25, 0.25, 0.8]} /><Z g={g.trampa} m={M.cobreLiso} /><Z g={G.caja} m={M.laton} position={[0, 0.085, 0]} scale={[0.05, 0.03, 0.28]} /><Z g={G.bola} m={M.negro} position={[0, 0.11, 0.1]} scale={0.035} /></group></group></group>
-    <Particles n={150} geo={G.bola} mat={burbuja()} on={() => live.current.boil * on()} move={(i, t, o) => { const q = (t * (0.5 + rnd(i, 4)) + rnd(i, 1)) % 1, a = rnd(i, 2) * 6.28, d = Math.sqrt(rnd(i, 3)) * R * 0.86; o.position.set(Math.sin(a + q) * d, 0.1 + q * (sup() - 0.12), Math.cos(a + q) * d); o.scale.setScalar(0.007 + 0.02 * q * (0.3 + rnd(i, 5))) }} />
-    <Particles n={90} geo={G.bola} mat={M.espuma} on={() => live.current.boil * on()} move={(i, t, o) => { const a = rnd(i, 2) * 6.28, d = (0.55 + 0.4 * rnd(i, 3)) * R, p = still ? 0.7 : 0.5 + 0.5 * Math.sin(t * (2 + rnd(i, 6) * 3) + i); o.position.set(Math.sin(a) * d, sup(), Math.cos(a) * d); const z = (0.03 + rnd(i, 4) * 0.075) * (0.6 + p * 0.5); o.scale.set(z, z * 0.55, z) }} />
+    <Particles n={150} geo={G.burbuja} mat={burbuja()} on={() => live.current.boil * on()} move={(i, t, o) => { const q = (t * (0.5 + rnd(i, 4)) + rnd(i, 1)) % 1, a = rnd(i, 2) * 6.28, d = Math.sqrt(rnd(i, 3)) * R * 0.86; o.position.set(Math.sin(a + q) * d, 0.1 + q * (sup() - 0.12), Math.cos(a + q) * d); o.scale.setScalar(0.007 + 0.02 * q * (0.3 + rnd(i, 5))) }} />
+    <Particles n={90} geo={G.burbuja} mat={M.espuma} on={() => live.current.boil * on()} move={(i, t, o) => { const a = rnd(i, 2) * 6.28, d = (0.55 + 0.4 * rnd(i, 3)) * R, p = still ? 0.7 : 0.5 + 0.5 * Math.sin(t * (2 + rnd(i, 6) * 3) + i); o.position.set(Math.sin(a) * d, sup(), Math.cos(a) * d); const z = (0.03 + rnd(i, 4) * 0.075) * (0.6 + p * 0.5); o.scale.set(z, z * 0.55, z) }} />
     <Particles n={34} geo={G.flor} mat={M.lupulo} on={() => on() * Math.min(1, grams / 120)} move={(i, t, o) => { const a = rnd(i, 2) * 6.28 + t * 0.12, d = Math.sqrt(rnd(i, 3)) * R * 0.84, bob = i % 3 ? 0 : rnd(i, 7) * 0.5; o.position.set(Math.sin(a) * d, sup() - bob + Math.sin(t * 3 + i) * 0.025 * live.current.boil, Math.cos(a) * d); o.rotation.set(rnd(i, 4) * 3 + Math.sin(t + i) * 0.2, i, rnd(i, 5) * 3); o.scale.setScalar(0.085 + rnd(i, 6) * 0.035) }} />
     <Liquido r={R * 0.955} h={h - 0.1} m={m} level={level} onda={() => live.current.boil} />
     <Asas R={R} y={h * 0.76} m={M.laton} /><Valvula R={R} y={h * 0.1 + 0.03} color="rojo" /><Termometro t={98} max={120} R={R} a={-0.92} y={h * 0.55} />
@@ -141,7 +145,7 @@ export function Fermenter({ r, s, live }: { r: Recipe; s: Result; live: Live }) 
   const agua = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#9cc9ee', transparent: true, opacity: 0.55, roughness: 0.05 }), []), kr = useMemo(() => { const x = M.espuma.clone(); x.color.set('#dcc494'); return x }, [M])
   useFrame(({ clock }) => { const a = clamp(live.current.activity, 0, 1); if (foam.current) { foam.current.visible = live.current.ferm > 0.03; const f = 0.03 + a * 0.26; foam.current.scale.set(R * 0.955, f, R * 0.955); foam.current.position.y = y + sup() + f / 2 } if (lock.current && !still) lock.current.position.y = 0.24 + Math.abs(Math.sin(clock.elapsedTime * (1 + a * 5))) * 0.05 * Math.min(1, a * 3) })
   return <group>
-    <group position-y={y}><Cuba R={R} h={h} mat={M.acero} dentro={M.aceroDentro} aro={M.pulido} patas={false} /><Particles n={130} geo={G.bola} mat={burbuja()} on={() => level() > 0.03 ? clamp(live.current.activity * 1.5, 0, 1) : 0} move={(i, t, o) => { const q = (t * (0.12 + rnd(i, 4) * 0.2) + rnd(i, 1)) % 1, a = rnd(i, 2) * 6.28, d = Math.sqrt(rnd(i, 3)) * R * 0.9; o.position.set(Math.sin(a) * d, 0.1 + q * (sup() - 0.1), Math.cos(a) * d); o.scale.setScalar(0.005 + 0.008 * rnd(i, 5)) }} /><Liquido r={R * 0.955} h={h - 0.1} m={m} level={level} />
+    <group position-y={y}><Cuba R={R} h={h} mat={M.acero} dentro={M.aceroDentro} aro={M.pulido} patas={false} /><Particles n={130} geo={G.burbuja} mat={burbuja()} on={() => level() > 0.03 ? clamp(live.current.activity * 1.5, 0, 1) : 0} move={(i, t, o) => { const q = (t * (0.12 + rnd(i, 4) * 0.2) + rnd(i, 1)) % 1, a = rnd(i, 2) * 6.28, d = Math.sqrt(rnd(i, 3)) * R * 0.9; o.position.set(Math.sin(a) * d, 0.1 + q * (sup() - 0.1), Math.cos(a) * d); o.scale.setScalar(0.005 + 0.008 * rnd(i, 5)) }} /><Liquido r={R * 0.955} h={h - 0.1} m={m} level={level} />
       <Z g={g.cono} m={M.cono} /><Z g={g.salida} m={M.pulido} /><Z g={g.abraz} m={M.pulido} position-y={-0.76 * k} /><Termometro t={r.equipment.tempControl ? r.ferm.steps[0]?.temp ?? 20 : r.ferm.ambient} max={40} R={R} a={-0.98} y={h * 0.55} s={0.16} /></group>
     <mesh ref={foam} geometry={G.cil} material={kr} />
     <Valvula R={0.38} y={y - 0.86 * k} />
@@ -152,10 +156,10 @@ export function Fermenter({ r, s, live }: { r: Recipe; s: Result; live: Live }) 
   </group>
 }
 
-const GH = 1.95, gr = (y: number) => { const t = y / GH; return 0.37 + 0.17 * t ** 0.9 + 0.045 * Math.exp(-(((t - 0.78) / 0.16) ** 2)) }
+export const GH = 1.95, gr = (y: number) => { const t = y / GH; return 0.37 + 0.17 * t ** 0.9 + 0.045 * Math.exp(-(((t - 0.78) / 0.16) ** 2)) }
 export function Glass({ r, s, live }: { r: Recipe; s: Result; live: Live }) {
-  const M = mats(), grosor = 0.95, m = useLiquido(s.hex, grosor, s.sensory.haze), plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), []); m.clippingPlanes = [plane]; m.emissiveIntensity = 0.12
-  const base = useMemo(() => new THREE.MeshPhysicalMaterial({ transmission: 1, thickness: 0.35, ior: 1.5, roughness: 0.02, color: '#f4fbff' }), []), crema = useMemo(() => { const x = M.espuma.clone(); if (s.ebc > 50) x.color.set('#c9a673'); return x }, [M, s.ebc > 50])
+  const M = mats(), grosor = 0.95, m = useLiquido(s.hex, grosor, s.sensory.haze), plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), []); m.clippingPlanes = [plane]; if (!ligero) m.emissiveIntensity = 0.12
+  const base = useMemo(() => vidrio(), []), crema = useMemo(() => { const x = M.espuma.clone(); if (s.ebc > 50) x.color.set('#c9a673'); return x }, [M, s.ebc > 50])
   const perfil = (f: number, a: number, b: number): [number, number][] => Array.from({ length: 40 }, (_, i) => { const y = a + (b - a) * i / 39; return [gr(y) * f, y] })
   const g = useGeo(() => ({ fuera: torno([[gr(0) * 0.96, 0.0], [gr(0) * 1.06, 0.03], ...perfil(1.075, 0.07, GH + 0.13)], 96, false), dentro: torno([[0, 0.17], [gr(0.17) * 0.8, 0.175], ...perfil(1.0, 0.21, GH)], 96, false), fondo: torno([[0, 0.02], [gr(0) * 0.95, 0.015], [gr(0) * 1.04, 0.04], [gr(0.12) * 1.06, 0.12], [gr(0.17) * 0.96, 0.17], [0, 0.165]], 96, false), espuma: torno([[1.005, 0], [1.005, 0.55], [1.03, 0.72], [1.03, 0.86], [0.96, 0.99], [0.75, 1.1], [0.4, 1.17], [0, 1.18]], 96), gota: new THREE.SphereGeometry(1, 10, 8) }), [])
   const cap = useRef<THREE.Mesh>(null), foam = useRef<THREE.Mesh>(null), body = useRef<THREE.Mesh>(null), fh = 0.2 + s.sensory.foam * 0.036, full = GH + 0.2 - fh, level = () => 0.17 + (full - 0.17) * live.current.glass
@@ -163,7 +167,7 @@ export function Glass({ r, s, live }: { r: Recipe; s: Result; live: Live }) {
   return <group>
     <Z g={G.cil} m={M.corcho} position-y={0.02} scale={[0.62, 0.04, 0.62]} />
     <group position-y={0.042}><mesh geometry={g.fondo} material={base} />
-      <Particles n={240} geo={G.bola} mat={burbuja()} on={() => live.current.glass > 0.3 ? clamp((s.pack.vols - 1) / 2, 0.15, 1) : 0} move={(i, t, o) => { const hilo = i % 14, col = i < 170, q = (t * (0.13 + rnd(col ? hilo : i, 4) * 0.14) + rnd(i, 1)) % 1, y = 0.2 + q * (level() - 0.23), a = (col ? rnd(hilo, 2) : rnd(i, 2)) * 6.28, d = (col ? 0.15 + 0.75 * rnd(hilo, 3) : 0.9) * gr(y); o.position.set(Math.sin(a) * d + (rnd(i, 6) - 0.5) * 0.03, y, Math.cos(a) * d + (rnd(i, 7) - 0.5) * 0.03); o.scale.setScalar(0.0045 + q * 0.006) }} />
+      <Particles n={240} geo={G.burbuja} mat={burbuja()} on={() => live.current.glass > 0.3 ? clamp((s.pack.vols - 1) / 2, 0.15, 1) : 0} move={(i, t, o) => { const hilo = i % 14, col = i < 170, q = (t * (0.13 + rnd(col ? hilo : i, 4) * 0.14) + rnd(i, 1)) % 1, y = 0.2 + q * (level() - 0.23), a = (col ? rnd(hilo, 2) : rnd(i, 2)) * 6.28, d = (col ? 0.15 + 0.75 * rnd(hilo, 3) : 0.9) * gr(y); o.position.set(Math.sin(a) * d + (rnd(i, 6) - 0.5) * 0.03, y, Math.cos(a) * d + (rnd(i, 7) - 0.5) * 0.03); o.scale.setScalar(0.0045 + q * 0.006) }} />
       <mesh ref={body} geometry={g.dentro} material={m} castShadow /><mesh ref={cap} rotation-x={-Math.PI / 2} geometry={G.disco}><meshStandardMaterial color={s.hex} /></mesh>
       <mesh ref={foam} geometry={g.espuma} material={crema} castShadow />
       <mesh geometry={g.fuera} material={M.vaso} renderOrder={6} /><mesh geometry={G.aro} material={M.cristal} renderOrder={6} rotation-x={Math.PI / 2} position-y={GH + 0.13} scale={[gr(GH) * 1.06, gr(GH) * 1.06, 0.5]} />
