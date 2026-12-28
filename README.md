@@ -51,4 +51,6 @@ No tiene usuarios ni contraseña y, salvo que elijas otra cosa, solo escucha en 
 
 El motor aprende de las densidades medidas. Al predecir cada elaboración sin haberla usado para aprender, el error medio es de unos 5 puntos en la densidad inicial, 3 en la final y 0,6 % de alcohol. El tamaño de la tolva y la separación de rodillos no estaban en Brau meister: pon los tuyos en «Mi equipo».
 
+**Subir a GitHub.command** sube los cambios de la carpeta. Nunca incluye la base de datos ni la contraseña.
+
 Si cambias el código, doble clic en `Actualizar Brassia.command` para reconstruir los contenedores. Los datos no se tocan.

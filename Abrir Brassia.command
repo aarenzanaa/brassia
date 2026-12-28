@@ -9,11 +9,16 @@ vivo() { curl -fs -m 3 "$URL/api/health" 2>/dev/null | grep -q '"ok":true'; }
 if vivo; then echo "Brassia ya estaba en marcha."; abrir; exit 0; fi
 
 MODO=$(cat .modo 2>/dev/null)
+fallo() { echo; echo "$1"; [ "$2" = "todo" ] || read -r -p "Pulsa Intro para cerrar. "; exit 1; }
+if [ "$MODO" = "docker" ] && ! command -v docker >/dev/null; then
+  [ -d /Applications/Docker.app ] && open -a Docker
+  fallo "No encuentro el comando docker. Termina de abrir Docker Desktop y repite el doble clic." "$1"
+fi
 if [ "$MODO" != "incorporada" ] && command -v docker >/dev/null; then
   if ! docker info >/dev/null 2>&1; then
     echo "Arrancando Docker…"
     for app in OrbStack Docker; do [ -d "/Applications/$app.app" ] && open -a "$app" && break; done
-    for _ in $(seq 45); do docker info >/dev/null 2>&1 && break; sleep 2; done
+    for _ in $(seq 120); do docker info >/dev/null 2>&1 && break; sleep 2; done
   fi
   if docker info >/dev/null 2>&1; then
     echo "Preparando Brassia. La primera vez tarda unos minutos."
@@ -21,8 +26,7 @@ if [ "$MODO" != "incorporada" ] && command -v docker >/dev/null; then
     echo; echo "Docker ha fallado. El detalle está arriba."
   fi
   if [ "$MODO" = "docker" ]; then
-    echo "Tus datos están en Docker, así que no arranco la otra base para no mezclarlos. Abre Docker y vuelve a intentarlo."
-    read -r -p "Pulsa Intro para cerrar. "; exit 1
+    fallo "No he podido arrancar Brassia en Docker. Comprueba que Docker Desktop está abierto y repite el doble clic." "$1"
   fi
 fi
 
