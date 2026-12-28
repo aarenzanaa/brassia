@@ -258,7 +258,7 @@ direcciones() {
     if [ "$SO" = mac ]; then ips=$(for i in 0 1 2 3 4 5 6 7 8; do ipconfig getifaddr en$i 2>/dev/null || true; done); else ips=$(ip -4 -o addr show scope global 2>/dev/null | awk '$2!~/^(docker|br-|veth)/{sub("/.*","",$4);print $4}' || true); [ -n "$ips" ] || ips=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^172\.\|:' || true); fi
     for i in $ips; do info "Desde tu red:     http://$i:$PUERTO"; done
   fi
-  info "Carpeta:          $CARPETA"; info "Actualizar:       sh $CARPETA/instalar.sh"; info "Parar:            cd $CARPETA && $D compose stop"
+  info "Carpeta:          $CARPETA"; info "Actualizar:       sh $CARPETA/instalar.sh"; info "Parar / arrancar: $CARPETA/stop.sh  y  $CARPETA/start.sh"
   if [ "$SO" = mac ]; then info "Para que arranque con el Mac, activa el inicio automático en los ajustes de Docker."; open "http://localhost:$PUERTO" 2>/dev/null || true; else info "Arranca sola al encender el equipo."; fi
 }
 

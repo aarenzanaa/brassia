@@ -24,13 +24,12 @@ Sistemas: Debian, Ubuntu, Raspberry Pi OS de 64 bits, Fedora, RHEL, Rocky, Alma,
 
 **Los datos no están en este repositorio, que es público.** Una instalación nueva arranca vacía. Para llevarlos a otro equipo, descarga una copia en «Copias e importar» y restáurala en el nuevo, o usa `--datos` con el `.mdb`.
 
-## Arrancar en el Mac
+## Arrancar y parar
 
-Doble clic en **Abrir Brassia.command**. Se abre en http://localhost:8080.
+    ./start.sh
+    ./stop.sh
 
-- Con Docker en marcha usa tres contenedores: web (React y Nginx), API (Node) y PostgreSQL.
-- Sin Docker usa Node 20 o posterior con un PostgreSQL incorporado, en la carpeta `base-de-datos`. Antes hay que compilar con `npm ci && npm run listo`.
-- La primera elección queda en `.modo`. Las dos bases son distintas: para pasar de una a otra, descarga una copia en «Copias e importar», borra `.modo` y restaúrala después.
+`start.sh` enciende Docker si hace falta y espera a que la web responda. `stop.sh` conserva los datos. Son tres contenedores: web (React y Nginx), API (Node) y PostgreSQL. En Linux arrancan solos con el equipo, salvo que los hayas parado.
 
 A mano: copia `.env.example` a `.env`, pon `DB_PASSWORD` y ejecuta `docker compose up -d --build`.
 
@@ -51,6 +50,4 @@ No tiene usuarios ni contraseña y, salvo que elijas otra cosa, solo escucha en 
 
 El motor aprende de las densidades medidas. Al predecir cada elaboración sin haberla usado para aprender, el error medio es de unos 5 puntos en la densidad inicial, 3 en la final y 0,6 % de alcohol. El tamaño de la tolva y la separación de rodillos no estaban en Brau meister: pon los tuyos en «Mi equipo».
 
-**Subir a GitHub.command** sube los cambios de la carpeta. Nunca incluye la base de datos ni la contraseña.
-
-Si cambias el código, doble clic en `Actualizar Brassia.command` para reconstruir los contenedores. Los datos no se tocan.
+Si cambias el código, ejecuta `sh instalar.sh` para reconstruir los contenedores. Los datos no se tocan.
