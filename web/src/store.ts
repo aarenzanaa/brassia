@@ -1,0 +1,99 @@
+import { useMemo } from 'react'
+import { create } from 'zustand'
+import { aprender, ajustePara, catalogo, equipoDe, existencias, NO_TUNING, simulate, toRecipe, toStyle, WATERS, type Aprendido, type Datos, type Equipment, type Recipe, type Stage, type TableName, type Tuning } from '../../engine/src/index'
+
+export type View = 'elaborar' | 'predecir' | 'cuaderno' | 'almacen' | 'utiles' | 'datos'
+export const STAGES: { id: Stage; tab: string; title: string; text: string }[] = [
+  { id: 'molienda', tab: 'Moler', title: 'Molienda y tolva', text: 'Cuánto grano cabe, cuántas cargas haces y cómo queda molido.' },
+  { id: 'macerado', tab: 'Macerar', title: 'Macerado', text: 'Más caliente deja más cuerpo; más fresco, más alcohol.' },
+  { id: 'hervido', tab: 'Hervir', title: 'Hervido y lúpulo', text: 'El tiempo decide cuánto amargor sueltan los lúpulos.' },
+  { id: 'fermentacion', tab: 'Fermentar', title: 'Fermentación', text: 'La levadura convierte azúcar en alcohol y aromas.' },
+  { id: 'vaso', tab: 'Servir', title: 'Envasado y vaso', text: 'Gas, reposo y temperatura de servicio.' }]
+export interface Simulacion { id: string; data: Recipe }
+export interface Importacion { nombre: string; fecha: string; report: { tabla: string; origen: string; leidas: number; importadas: number; huerfanas: number }[] }
+interface State {
+  ready: boolean; error: string; datos: Datos; simulaciones: Simulacion[]; equipo: Equipment; equipos: Equipment[]; importacion: Importacion | null; base: string
+  recipe: Recipe; recipeId: string; saved: Recipe | null; past: Recipe[]; future: Recipe[]
+  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null
+}
+const KEY = 'brassia-borrador-2'
+export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'elaborar', stage: 0, cam: typeof innerWidth === 'number' && innerWidth < 700 ? 0 : null, p: null, playing: false, toast: '', brew: null } as unknown as State))
+export const { getState: get, setState: set } = useStore
+
+/* ---------- Servidor ---------- */
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  let r: Response
+  const raw = body instanceof Blob
+  try { r = await fetch('/api/' + path, { method, headers: body === undefined ? undefined : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) }) } catch { throw new Error('La aplicación no responde. Comprueba que Brassia sigue en marcha.') }
+  if (r.status === 204) return undefined as T
+  const j = await r.json().catch(() => null)
+  if (!r.ok) throw new Error(j?.error ?? `Error ${r.status}`)
+  return j as T
+}
+export async function cargar(first = false) {
+  try {
+    const t = await api<{ datos: Datos; simulaciones: Simulacion[]; equipos: Equipment[]; importacion: Importacion | null; base: string }>('todo')
+    const equipo = t.equipos.find(e => e.id === 'mi-equipo') ?? equipoDe(t.datos)
+    set({ ...t, equipo, ready: true, error: '' })
+    if (first) {
+      let d: { recipe: Recipe; recipeId: string; saved: Recipe | null } | null = null
+      try { d = JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { /* sin borrador */ }
+      if (d?.recipe?.grains && d.recipe.mash) set(d); else abrirPrimera()
+    } else if (!sigueAbierta()) abrirPrimera()
+  } catch (e) { set({ error: (e as Error).message, ready: get().ready }) }
+}
+const sigueAbierta = () => { const { recipeId: id, datos, simulaciones } = get(); return !id || (id[0] === 'r' ? datos.recetas.some(r => 'r' + r.id === id) : simulaciones.some(s => s.id === id)) }
+const abrirPrimera = () => { const last = [...get().datos.recetas].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''))[0]; if (last) openRecipe('r' + last.id); else nueva() }
+/** Ejecuta un cambio en el servidor y avisa si falla */
+export async function intentar<T>(fn: () => Promise<T>, ok?: string): Promise<T | undefined> { try { const r = await fn(); if (ok) say(ok); return r } catch (e) { say((e as Error).message, true); return undefined } }
+export async function guardarFila(tabla: TableName, row: Record<string, unknown>, ok = 'Guardado') {
+  return intentar(async () => {
+    const out = await api<{ id: number }>(row.id === undefined ? `tabla/${tabla}` : `tabla/${tabla}/${row.id}`, row.id === undefined ? 'POST' : 'PUT', row)
+    const d = get().datos, xs = d[tabla] as unknown as { id: number }[]
+    set({ datos: { ...d, [tabla]: xs.some(x => x.id === out.id) ? xs.map(x => x.id === out.id ? out : x) : [...xs, out] } }); return out
+  }, ok)
+}
+export async function borrarFila(tabla: TableName, id: number) {
+  return intentar(async () => { await api(`tabla/${tabla}/${id}`, 'DELETE'); if (tabla === 'recetas') await cargar(); else { const d = get().datos; set({ datos: { ...d, [tabla]: (d[tabla] as unknown as { id: number }[]).filter(x => x.id !== id) } }) } return true }, 'Borrado')
+}
+
+let timer = 0
+useStore.subscribe((s, o) => { if (s.recipe === o.recipe && s.saved === o.saved) return; clearTimeout(timer); timer = window.setTimeout(() => { const { recipe, recipeId, saved } = get(); try { localStorage.setItem(KEY, JSON.stringify({ recipe, recipeId, saved })) } catch { /* el borrador es una comodidad */ } }, 300) })
+let last = 0
+/** Cambia la receta. Los movimientos seguidos de un control cuentan como un solo paso para deshacer. */
+export function edit(fn: (r: Recipe) => Recipe) {
+  const s = get(), now = Date.now(), join = now - last < 600 && s.past.length > 0
+  last = now; set({ recipe: fn(s.recipe), past: join ? s.past : [...s.past.slice(-59), s.recipe], future: [] })
+}
+export const undo = () => { const s = get(), r = s.past.at(-1); last = 0; if (r) set({ recipe: r, past: s.past.slice(0, -1), future: [s.recipe, ...s.future] }) }
+export const redo = () => { const s = get(), r = s.future[0]; last = 0; if (r) set({ recipe: r, future: s.future.slice(1), past: [...s.past, s.recipe] }) }
+let toastTimer = 0
+export const say = (toast: string, long = false) => { set({ toast }); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: '' }), long ? 7000 : 3200) }
+const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false }) }
+export function openRecipe(id: string) {
+  const s = get()
+  if (id[0] === 'r') { const r = s.datos.recetas.find(x => 'r' + x.id === id); if (r) abrir(toRecipe(s.datos, r, s.equipo), id) } else { const x = s.simulaciones.find(q => q.id === id); if (x) abrir(x.data, id) }
+}
+export function nueva() {
+  const { datos, equipo } = get(), c = catalogo(datos), base = toRecipe(datos, { id: -1, nombre: 'Receta nueva', litros_despues: 20 } as Datos['recetas'][number], equipo, c)
+  const malt = c.fermentables.find(f => f.group === 'base'), styleId = datos.tipos_cerveza[0] ? 't' + datos.tipos_cerveza[0].id : 't1'
+  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], hops: c.hops[0] ? [{ item: c.hops[0], g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: null })
+}
+/** Las elaboraciones no se tocan: al guardar un cambio sobre una se crea una simulación aparte */
+export const saveRecipe = () => intentar(async () => {
+  const s = get(), own = s.simulaciones.some(x => x.id === s.recipeId), out = await api<Simulacion>(own ? 'simulaciones/' + s.recipeId : 'simulaciones', own ? 'PUT' : 'POST', s.recipe)
+  set({ simulaciones: own ? s.simulaciones.map(x => x.id === out.id ? out : x) : [out, ...s.simulaciones], recipeId: out.id, saved: s.recipe })
+}, 'Simulación guardada')
+export const deleteSim = () => intentar(async () => { const s = get(); await api('simulaciones/' + s.recipeId, 'DELETE'); set({ simulaciones: s.simulaciones.filter(x => x.id !== s.recipeId) }); abrirPrimera() }, 'Simulación borrada')
+export const saveEquipo = (e: Equipment) => intentar(async () => { await api('equipos/' + e.id, 'PUT', e); set({ equipo: e }); edit(r => ({ ...r, equipment: e })) }, 'Equipo guardado y puesto en la receta abierta')
+export const goStage = (i: number, cam = true) => { const s = get(); set({ stage: i, playing: false, ...(cam ? { cam: i } : {}), ...(s.p !== null ? { p: i + 0.5 } : {}) }) }
+
+/* ---------- Derivados de la base de datos ---------- */
+const memo = <A extends unknown[], R>(fn: (...a: A) => R) => { let k: A | null = null, v: R; return (...a: A) => { if (!k || a.some((x, i) => x !== k![i])) { v = fn(...a); k = a } return v } }
+const cat = memo((d: Datos) => ({ ...catalogo(d), waters: WATERS })), stock = memo(existencias), styles = memo((t: Datos['tipos_cerveza']) => t.filter(x => x.di_max && x.nombre).map(toStyle)), learned = memo((d: Datos, e: Equipment) => aprender(d, e))
+export const useCatalog = () => cat(useStore(s => s.datos)), useStock = () => stock(useStore(s => s.datos)), useStyles = () => styles(useStore(s => s.datos.tipos_cerveza)), useAprendido = (): Aprendido => learned(useStore(s => s.datos), useStore(s => s.equipo))
+export function useTune(): Tuning & { n: number } {
+  const a = useAprendido(), y = useStore(s => s.recipe.yeast.item.id), own = useStore(s => s.recipe.equipment.id === 'mi-equipo')
+  return useMemo(() => own ? { ...ajustePara(a, y), n: a.n } : { ...NO_TUNING, n: 0 }, [a, y, own])
+}
+export function useResult() { const recipe = useStore(s => s.recipe), tune = useTune(); return useMemo(() => simulate(recipe, tune), [recipe, tune]) }

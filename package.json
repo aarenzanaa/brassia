@@ -1,0 +1,31 @@
+{
+  "name": "brassia",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "engine",
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "test": "vitest run --root engine",
+    "typecheck": "tsc --noEmit -p engine && tsc --noEmit -p api && tsc --noEmit -p web",
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w api && npm run build -w web",
+    "listo": "npm run build && node scripts/listo.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

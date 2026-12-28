@@ -1,0 +1,54 @@
+name: brassia
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: brassia
+      POSTGRES_DB: brassia
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    volumes: [datos:/var/lib/postgresql/data]
+    networks: [interna]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U brassia -d brassia]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    build: { context: ., dockerfile: api/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      PGHOST: db
+      PGUSER: brassia
+      PGDATABASE: brassia
+      PGPASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      SEED_DIR: /semilla
+    volumes: ["./datos:/semilla:ro"]
+    networks: [interna, publica]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    build: { context: ., dockerfile: web/Dockerfile }
+    restart: unless-stopped
+    depends_on: { api: { condition: service_healthy } }
+    ports: ["${BIND:-127.0.0.1}:${PORT:-8095}:8080"]
+    networks: [publica]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  interna: { internal: true }
+  publica: {}
+volumes:
+  datos: {}
