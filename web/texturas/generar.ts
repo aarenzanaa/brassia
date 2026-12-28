@@ -65,3 +65,14 @@ export const grano = once(() => {
       for (const [k, col] of [[g, null], [q, z]] as const) { k.save(); k.translate(x + ox, y + oy); k.rotate(a); const f = k.createRadialGradient(-l * 0.15, -w * 0.3, 1, 0, 0, l); if (col === null) { f.addColorStop(0, `rgb(${t},${t * 0.86},${t * 0.62})`); f.addColorStop(0.6, `rgb(${t * 0.78},${t * 0.62},${t * 0.4})`); f.addColorStop(1, `rgb(${t * 0.42},${t * 0.31},${t * 0.18})`) } else { const p = 90 + col * 150; f.addColorStop(0, `rgb(${p},${p},${p})`); f.addColorStop(1, 'rgb(20,20,20)') } k.fillStyle = f; k.beginPath(); k.ellipse(0, 0, l, w, 0, 0, 7); k.fill(); if (col === null) { k.strokeStyle = 'rgba(70,45,20,.5)'; k.lineWidth = 1; k.beginPath(); k.moveTo(-l * 0.8, 0); k.lineTo(l * 0.8, 0); k.stroke() } k.restore() } } }
   return { color: finish(new THREE.CanvasTexture(c), true), bump: finish(new THREE.CanvasTexture(b)) }
 })
+/** Espuma de verdad: burbujas empaquetadas de muchos tamaños, cada una con su relieve */
+function empaquetar(n: number, radios: [number, number][], hueco: number, s: number) {
+  const C = 64, cel: number[][] = Array.from({ length: C * C }, () => []), X: number[] = [], Y: number[] = [], R: number[] = []; let k = 0
+  for (const [r, tries] of radios) for (let i = 0; i < tries; i++) { const x = hash(k, 1, s), y = hash(k, 2, s), q = r * (0.75 + 0.5 * hash(k, 3, s)); k++; const m = Math.ceil((q + radios[0][0] * 1.25) * C), cx = Math.floor(x * C), cy = Math.floor(y * C); let ok = true
+    for (let b = -m; b <= m && ok; b++) for (let a = -m; a <= m && ok; a++) for (const j of cel[mod(cy + b, C) * C + mod(cx + a, C)]) { let dx = Math.abs(X[j] - x), dy = Math.abs(Y[j] - y); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); if (dx * dx + dy * dy < ((R[j] + q) * hueco) ** 2) { ok = false; break } }
+    if (ok) { cel[cy * C + cx].push(X.length); X.push(x); Y.push(y); R.push(q) } }
+  const h = new Float32Array(n * n); X.forEach((x, i) => { const r = R[i] * n * 1.06, a = x * n, b = Y[i] * n; for (let v = Math.floor(b - r); v <= b + r; v++) for (let u = Math.floor(a - r); u <= a + r; u++) { const d = Math.hypot(u + 0.5 - a, v + 0.5 - b) / r; if (d < 1) { const p = mod(v, n) * n + mod(u, n); h[p] = Math.max(h[p], Math.sqrt(1 - d * d) * (0.45 + 0.55 * Math.min(1, R[i] / radios[0][0]))) } } }); return h
+}
+export const espumaReal = once(() => { const n = 1024, h = empaquetar(n, [[0.021, 260], [0.014, 1600], [0.0085, 9000], [0.005, 40000], [0.0032, 90000]], 0.9, 91); return { normal: normal(h, n, 5), alto: gray(h, n, 0, 1) } })
+/** Gotas de condensación, sueltas y de tamaños muy distintos */
+export const gotas = once(() => { const n = 1024, h = empaquetar(n, [[0.014, 40], [0.0085, 330], [0.005, 1700], [0.0028, 7000]], 1.25, 17); for (let i = 0; i < h.length; i++) h[i] = Math.min(1, h[i] * 1.5); return { normal: normal(h, n, 5), alto: gray(h, n, 0, 1) } })

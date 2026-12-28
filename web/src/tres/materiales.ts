@@ -11,8 +11,9 @@ function crear() {
   const cristal = new THREE.MeshPhysicalMaterial({ color: '#000000', metalness: 0, roughness: 0.02, envMapIntensity: 0.3, specularIntensity: 1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
   const vaso = cristal.clone(); vaso.envMapIntensity = 0.075; vaso.side = THREE.FrontSide
   const cono = acero.clone(); cono.roughness = 0.62; cono.color.set('#eef1f5'); cono.metalness = 0.72
+  const lejos = new THREE.MeshPhysicalMaterial({ map: a.color, roughness: 0.85, envMapIntensity: 0.55, color: '#b4c9de' }); lejos.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv*vec2(1.,4.),5.4);') }; lejos.customProgramCacheKey = () => 'lejos'
   return {
-    acero, cobre, cristal, vaso, cono,
+    azulejoLejos: lejos, acero, cobre, cristal, vaso, cono,
     aceroDentro: new THREE.MeshStandardMaterial({ color: '#c9cdd1', metalness: 0.55, roughness: 0.42, side: THREE.BackSide }),
     cobreDentro: new THREE.MeshStandardMaterial({ color: '#d98d61', metalness: 0.55, roughness: 0.42, side: THREE.BackSide }),
     pulido: new THREE.MeshStandardMaterial({ color: '#e4e6e8', metalness: 1, roughness: 0.13 }),

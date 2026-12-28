@@ -30,7 +30,7 @@ export function Fundir({ k, children }: { k: string; children: ReactNode }) {
   return <group ref={ref}>{children}</group>
 }
 /** Pared, encimera y luz de estudio, comunes a todas las escenas */
-export const Estudio = memo(function Estudio({ mueble = true }: { mueble?: boolean }) {
+export const Estudio = memo(function Estudio({ mueble = true, lejos = false }: { mueble?: boolean; lejos?: boolean }) {
   const M = mats(), [wall, bench] = useMemo(() => {
     const w = new THREE.PlaneGeometry(40, 3.1), b = new THREE.BoxGeometry(40, 0.26, 4.8), escala = (g: THREE.BufferGeometry, u: number) => { const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / u, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / u) }
     escala(w, 3.1); escala(b, 3.2); return [w, b]
@@ -45,9 +45,9 @@ export const Estudio = memo(function Estudio({ mueble = true }: { mueble?: boole
     </Environment>
     <directionalLight position={[-6, 9, 7]} intensity={1.9} color="#fff2df" castShadow shadow-mapSize={[S, S]} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-radius={5} shadow-camera-left={-11} shadow-camera-right={11} shadow-camera-top={8} shadow-camera-bottom={-4} shadow-camera-near={1} shadow-camera-far={28} />
     <directionalLight position={[7, 4, 6]} intensity={0.3} color="#dbe9ff" />
-    <mesh position={[0, 1.55, -2.2]} geometry={wall} material={M.azulejo} receiveShadow />
+    {lejos ? <mesh position={[0, 1.55, -3]} scale={[1, 4, 1]} geometry={wall} material={M.azulejoLejos} receiveShadow /> : <><mesh position={[0, 1.55, -2.2]} geometry={wall} material={M.azulejo} receiveShadow />
     <mesh position={[0, 3.14, -2.13]} material={M.roble} castShadow receiveShadow><boxGeometry args={[40, 0.09, 0.2]} /></mesh>
-    <mesh position={[0, 7.15, -2.2]} material={M.pared} receiveShadow><planeGeometry args={[40, 8]} /></mesh>
+    <mesh position={[0, 7.15, -2.2]} material={M.pared} receiveShadow><planeGeometry args={[40, 8]} /></mesh></>}
     <mesh position={[0, -0.13, 0.2]} geometry={bench} material={M.roble} receiveShadow castShadow />
     {mueble && <mesh position={[0, -3.3, 0]} material={M.mueble} receiveShadow><boxGeometry args={[40, 6, 4.1]} /></mesh>}
   </>
@@ -72,7 +72,7 @@ export function Lienzo({ poster, sombras = false, children, onVisto }: { poster?
   useEffect(() => { const o = new IntersectionObserver(e => setSeen(e[0].isIntersecting)); if (box.current) o.observe(box.current); return () => o.disconnect() }, [])
   const anda = listo && seen
   return <><div ref={box} className="canvas"><Guard><Canvas shadows="percentage" frameloop={!anda ? 'never' : still || ligero ? 'demand' : 'always'} dpr={dpr} camera={{ fov: 34, position: [0, 2.6, 16], near: 0.1, far: 60 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.86, powerPreference: 'high-performance' }} onCreated={({ gl }) => { gl.localClippingEnabled = true; gl.transmissionResolutionScale = 0.6; gl.domElement.style.touchAction = 'pan-y' }}>
-    {!still && <PerformanceMonitor bounds={() => ligero ? [18, 30] : [38, 60]} onDecline={() => setDpr(d => Math.max(ligero ? 0.8 : 1, d - 0.3))} />}{anda && ligero && !still && <Ritmo />}
+    {!still && <PerformanceMonitor bounds={() => ligero ? [18, 30] : [38, 60]} onDecline={() => setDpr(d => Math.max(1, d - 0.3))} />}{anda && ligero && !still && <Ritmo />}
     <Suspense fallback={null}><Cargado>{children}<Listo sombras={sombras} onListo={() => setListo(true)} onVisto={() => { setVisto(true); onVisto?.() }} /></Cargado></Suspense></Canvas></Guard></div>
     {poster && <img className={'foto' + (visto ? ' fuera' : '')} src={poster} alt="" aria-hidden="true" />}{!visto && <span className="cargando" role="status">Preparando el 3D…</span>}</>
 }

@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 js = subprocess.run(['npx', 'esbuild', 'web/texturas/generar.ts', '--bundle', '--format=iife', '--global-name=T'], capture_output=True, text=True, check=True).stdout
 JS = """async () => {
   const xs = {}; for (const k of ['cepillado', 'martillado', 'azulejo', 'roble']) { const v = T[k](); xs[k + '-n'] = v.normal; xs[k + '-r'] = v.rough; if (v.color) xs[k + '-c'] = v.color }
-  xs['pared-n'] = T.pared(); xs['moleteado-n'] = T.moleteado(); xs['ondas-n'] = T.ondas(); xs.vapor = T.vapor(); xs.contacto = T.contacto(); const e = T.espuma(), h = T.grano(); xs['espuma-n'] = e.normal; xs['espuma-g'] = e.color; xs['grano-c'] = h.color; xs['grano-b'] = h.bump
+  xs['pared-n'] = T.pared(); xs['moleteado-n'] = T.moleteado(); xs['ondas-n'] = T.ondas(); xs.vapor = T.vapor(); xs.contacto = T.contacto(); const e = T.espuma(), h = T.grano(); xs['espuma-n'] = e.normal; xs['espuma-g'] = e.color; xs['grano-c'] = h.color; xs['grano-b'] = h.bump; const f = T.espumaReal(), w = T.gotas(); xs['burbujas-n'] = f.normal; xs['burbujas-g'] = f.alto; xs['gotas-n'] = w.normal; xs['gotas-g'] = w.alto
   const res = {}
   for (const [k, t] of Object.entries(xs)) {
     let c = t.image; if (!(c instanceof HTMLCanvasElement)) { const { data, width, height } = t.image; c = document.createElement('canvas'); c.width = width; c.height = height; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0) }

@@ -8,11 +8,14 @@ async function una(k: string, url: string) {
   const b = await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(b)
   t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ligero ? 2 : 8; if (k.endsWith('-c')) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; lista[k] = t
 }
-let pedida: Promise<unknown> | undefined
-export const cargarTexturas = () => (pedida ??= Promise.all(Object.entries(urls).flatMap(([p, u]) => { const n = p.split('/').pop()!.slice(0, -5), m = n.endsWith('@m'); return m === ligero ? [una(m ? n.slice(0, -2) : n, u)] : [] })))
+let pedida: Promise<unknown> | undefined, pedida2: Promise<unknown> | undefined
+const grifo = /^(burbujas|gotas)/, pedir = (si: (n: string) => boolean) => Promise.all(Object.entries(urls).flatMap(([p, u]) => { const n = p.split('/').pop()!.slice(0, -5), m = n.endsWith('@m'); return m === ligero && si(n) ? [una(m ? n.slice(0, -2) : n, u)] : [] }))
+/** Las del grifo se piden aparte: solo hacen falta allí */
+export const cargarGrifo = () => (pedida2 ??= pedir(n => grifo.test(n)))
+export const cargarTexturas = () => (pedida ??= pedir(n => !grifo.test(n)))
 const t = (k: string) => lista[k]
 export const cepillado = () => ({ normal: t('cepillado-n'), rough: t('cepillado-r') }), martillado = () => ({ normal: t('martillado-n'), rough: t('martillado-r'), color: t('martillado-c') }), azulejo = () => ({ normal: t('azulejo-n'), rough: t('azulejo-r'), color: t('azulejo-c') }), roble = () => ({ normal: t('roble-n'), rough: t('roble-r'), color: t('roble-c') })
-export const pared = () => t('pared-n'), ondas = () => t('ondas-n'), moleteado = () => t('moleteado-n'), vapor = () => t('vapor'), contacto = () => t('contacto'), espuma = () => ({ normal: t('espuma-n'), color: t('espuma-g') }), grano = () => ({ color: t('grano-c'), bump: t('grano-b') })
+export const pared = () => t('pared-n'), ondas = () => t('ondas-n'), burbujas = () => ({ normal: t('burbujas-n'), alto: t('burbujas-g') }), gotas = () => ({ normal: t('gotas-n'), alto: t('gotas-g') }), moleteado = () => t('moleteado-n'), vapor = () => t('vapor'), contacto = () => t('contacto'), espuma = () => ({ normal: t('espuma-n'), color: t('espuma-g') }), grano = () => ({ color: t('grano-c'), bump: t('grano-b') })
 /** Esfera del termómetro con la aguja en su sitio */
 export function termometro(temp: number, max: number) {
   const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!; g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, n, n); g.translate(n / 2, n / 2)
