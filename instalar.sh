@@ -217,20 +217,21 @@ codigo() {
 
 libre() { c=0; curl -s --noproxy '*' -m 3 -o /dev/null "http://127.0.0.1:$1/" || c=$?; [ $c = 7 ]; }
 configura() {
+  [ -n "$PUERTO" ] || [ ! -f .env ] || PUERTO=$(sed -n 's/^PORT=//p' .env); PUERTO=${PUERTO:-8080}
+  if ! libre "$PUERTO" && ! DB_PASSWORD=x $D compose ps web --format '{{.Ports}}' 2>/dev/null | grep -q ":$PUERTO->"; then fallo "otro programa usa el puerto $PUERTO. Repite con otro, por ejemplo: --puerto 8090"; fi
   if [ ! -f .env ]; then
     # La contraseña de la base va en .env. Si la base ya existe, una nueva no serviría
     if $D volume inspect brassia_datos >/dev/null 2>&1; then fallo "este equipo ya tiene datos de Brassia de otra carpeta. Ejecuta el instalador allí con --carpeta, o copia aquí su archivo .env."; fi
     if [ -z "$BIND" ]; then
       if [ "$SI" = 0 ] && pregunta "¿Quieres abrirla también desde el móvil y otros equipos de tu red? No tiene contraseña."; then BIND=0.0.0.0; else BIND=127.0.0.1; fi
     fi
-    (umask 077; printf 'DB_PASSWORD=%s\nPORT=%s\nBIND=%s\n' "$(LC_ALL=C tr -dc a-f0-9 < /dev/urandom | dd bs=48 count=1 2>/dev/null)" "${PUERTO:-8080}" "$BIND" > .env)
+    (umask 077; printf 'DB_PASSWORD=%s\nPORT=%s\nBIND=%s\n' "$(LC_ALL=C tr -dc a-f0-9 < /dev/urandom | dd bs=48 count=1 2>/dev/null)" "$PUERTO" "$BIND" > .env)
     [ "$(sed -n 's/^DB_PASSWORD=//p' .env | tr -d '\n' | wc -c)" -ge 32 ] || { rm -f .env; fallo "no se ha podido crear la contraseña de la base."; }
   else
     pon() { awk -v k="$1" -v v="$2" -F= '$1==k{print k"="v;h=1;next}{print}END{if(!h)print k"="v}' .env > "$TMP/env" && cat "$TMP/env" > .env; }
-    [ -z "$PUERTO" ] || pon PORT "$PUERTO"; [ -z "$BIND" ] || pon BIND "$BIND"
+    pon PORT "$PUERTO"; [ -z "$BIND" ] || pon BIND "$BIND"
   fi
-  PUERTO=$(sed -n 's/^PORT=//p' .env); PUERTO=${PUERTO:-8080}; BIND=$(sed -n 's/^BIND=//p' .env); BIND=${BIND:-127.0.0.1}
-  if ! libre "$PUERTO" && ! $D compose ps web --format '{{.Ports}}' 2>/dev/null | grep -q ":$PUERTO->"; then fallo "otro programa usa el puerto $PUERTO. Repite con otro, por ejemplo: --puerto 8090"; fi
+  BIND=$(sed -n 's/^BIND=//p' .env); BIND=${BIND:-127.0.0.1}
   mkdir -p datos; chmod 755 datos
   if [ -n "$MDB" ]; then
     if $D volume inspect brassia_datos >/dev/null 2>&1; then info "Ya hay una base en marcha: carga el .mdb desde «Copias e importar». No lo sustituyo yo."
