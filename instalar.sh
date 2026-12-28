@@ -112,8 +112,10 @@ complementos() {
   u=https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$a
   baja "$u" "$TMP/compose" && baja "$u.sha256" "$TMP/compose.sha" || fallo "no se ha podido descargar Docker Compose."
   [ "$(sha "$TMP/compose")" = "$(cut -d' ' -f1 "$TMP/compose.sha")" ] || fallo "la descarga de Docker Compose está dañada."
-  v=$(ultima docker/buildx); f=buildx-$v.linux-$ARQ; u=https://github.com/docker/buildx/releases/download/$v
-  baja "$u/$f" "$TMP/buildx" && baja "$u/checksums.txt" "$TMP/buildx.sha" || fallo "no se ha podido descargar buildx."
+  u=https://github.com/docker/buildx/releases/latest/download
+  baja "$u/checksums.txt" "$TMP/buildx.sha" || fallo "no se ha podido descargar buildx."
+  f=$(sed -n "s/^.*[ *]\(buildx-v[0-9.]*\.linux-$ARQ\)\$/\1/p" "$TMP/buildx.sha" | head -1)
+  baja "$u/$f" "$TMP/buildx" || fallo "no se ha podido descargar buildx."
   grep -q "^$(sha "$TMP/buildx") .*$f\$" "$TMP/buildx.sha" || fallo "la descarga de buildx está dañada."
   $SUDO install -m 755 "$TMP/compose" "$dir/docker-compose"; $SUDO install -m 755 "$TMP/buildx" "$dir/docker-buildx"
   compose_ok || fallo "Docker no reconoce Compose. Actualiza Docker y repite."
@@ -252,7 +254,7 @@ direcciones() {
   printf '\n\033[32mBrassia está funcionando.\033[0m\n'; [ "$BIND" = 0.0.0.0 ] || [ "$BIND" = 127.0.0.1 ] || { info "http://$BIND:$PUERTO"; return; }
   info "En este equipo:   http://localhost:$PUERTO"
   if [ "$BIND" = 0.0.0.0 ]; then
-    if [ "$SO" = mac ]; then ips=$(for i in 0 1 2 3 4 5 6 7 8; do ipconfig getifaddr en$i 2>/dev/null || true; done); else ips=$(ip -4 -o addr show scope global 2>/dev/null | awk '$2!~/^(docker|br-|veth)/{sub("/.*","",$4);print $4}' || true); fi
+    if [ "$SO" = mac ]; then ips=$(for i in 0 1 2 3 4 5 6 7 8; do ipconfig getifaddr en$i 2>/dev/null || true; done); else ips=$(ip -4 -o addr show scope global 2>/dev/null | awk '$2!~/^(docker|br-|veth)/{sub("/.*","",$4);print $4}' || true); [ -n "$ips" ] || ips=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^172\.\|:' || true); fi
     for i in $ips; do info "Desde tu red:     http://$i:$PUERTO"; done
   fi
   info "Carpeta:          $CARPETA"; info "Actualizar:       sh $CARPETA/instalar.sh"; info "Parar:            cd $CARPETA && $D compose stop"
