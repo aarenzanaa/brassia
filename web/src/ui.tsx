@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { marcas } from './graficos'
 export const fmt = (x: number, d = 1) => Number.isFinite(x) ? x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: Math.abs(x) >= 10000 }).replace('-', '−') : '–'
 export const sg = (x: number) => fmt(x, 3)
 export const dur = (min: number) => min < 60 ? `${Math.round(min)} min` : `${Math.floor(Math.round(min) / 60)} h ${Math.round(min) % 60} min`
@@ -41,8 +42,8 @@ export function Chart({ series, x, y, yd = 0, xd = 0, cursor, mark, onPick, h = 
   return <div ref={box} className={'chart' + (dark ? ' dark' : '')}>
     <svg width={w} height={h} role="img" aria-label={label} style={{ touchAction: onPick ? 'none' : 'pan-y', cursor: onPick ? 'ew-resize' : 'crosshair' }}
       onPointerDown={e => { if (onPick) { e.currentTarget.setPointerCapture(e.pointerId); onPick(at(e)) } }} onPointerMove={e => { const v = at(e); setHover(v); if (onPick && e.buttons) onPick(v) }} onPointerLeave={() => setHover(null)}>
-      {[lo, (lo + hi) / 2, hi].map((v, i) => <g key={i}><line x1={L} x2={w - 12} y1={Y(v)} y2={Y(v)} className="grid" /><text x={L - 8} y={Y(v) + 5} textAnchor="end">{y(v)}</text></g>)}
-      {series.map(s => <g key={s.name}>{s.fill && <path d={`${line(s)}L${X(x1)} ${B}L${X(x0)} ${B}Z`} fill={s.color} opacity=".2" />}<path d={line(s)} fill="none" stroke={s.color} strokeWidth="3" strokeLinejoin="round" /></g>)}
+      {marcas(lo, hi, h < 170 ? 2 : 3).out.map((v, i) => <g key={i}><line x1={L} x2={w - 12} y1={Y(v)} y2={Y(v)} className="grid" /><text x={L - 8} y={Y(v) + 5} textAnchor="end">{y(v)}</text></g>)}
+      {series.map(s => <g key={s.name}>{s.fill && <path d={`${line(s)}L${X(x1)} ${B}L${X(x0)} ${B}Z`} fill={s.color} opacity=".2" />}<path d={line(s)} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" /></g>)}
       <text x={L} y={h - 6}>{fmt(x0, xd)}</text><text x={w - 12} y={h - 6} textAnchor="end">{fmt(x1, xd)} {x}</text>
       {c !== null && <g><line x1={X(c)} x2={X(c)} y1="10" y2={B} className="cursor" />{series.map(s => { const p = near(s, c); return <circle key={s.name} cx={X(p[0])} cy={Y(p[1])} r="6" fill={s.color} className="dot" /> })}</g>}
     </svg>
