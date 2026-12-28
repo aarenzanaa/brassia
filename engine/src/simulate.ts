@@ -298,7 +298,7 @@ export function simulate(r: Recipe, tune: Tuning = NO_TUNING) {
     hervir: r.boil.min,
     enfriar: r.boil.wpMin + 25 * clamp((r.batchL / 20) ** 0.3, 0.5, 4)
   }
-  const cost = sum(r.grains, g => g.kg * g.item.price) + sum(r.hops, h => h.g / 1000 * h.item.price) + r.yeast.amount * y.price
+  const cost = sum(r.grains, g => g.kg * g.item.price) + sum(r.hops, h => h.g / 1000 * h.item.price) + r.yeast.amount * y.price + (tune.fijos ?? 0)
   const finalL = Math.max(0, intoFermenter * 0.95 - dryG * r.batchL * 0.006)
 
   return {

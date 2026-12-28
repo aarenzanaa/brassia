@@ -165,6 +165,8 @@ export function toRecipe(d: Datos, r: Receta, equipment: Equipment, cat = catalo
   }
 }
 
+/** Lo que cuestan agua, luz, limpieza y chapas en una elaboración normal: la mediana de las 10 últimas */
+export const gastosFijos = (d: Datos) => median([...d.recetas].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? '')).slice(0, 10).map(r => { const c = ficha(d, r).costes; return c.otros + c.agua + c.luz }).filter(x => x > 0))
 /* ---------- Aprender de las elaboraciones ---------- */
 export interface Aprendido extends Tuning { n: number; nAtt: number; porLevadura: Record<string, { att: number; n: number }>; error: { di: number; df: number; grado: number; n: number } | null }
 interface Obs { id: number; fecha: string; yeast: string; eff: number; att: number | null; recipe: Recipe; di: number; df: number | null }

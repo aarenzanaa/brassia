@@ -48,6 +48,6 @@ export interface Recipe {
 }
 export interface Style { id: string; name: string; og: Range; fg: Range; abv: Range; ibu: Range; ebc: Range }
 export type Range = [number, number]
-export interface Tuning { eff: number; att: number; ibu: number; evap: number }
+export interface Tuning { /** agua, luz y limpieza por elaboración, en euros */ fijos?: number; eff: number; att: number; ibu: number; evap: number }
 export type Stage = 'molienda' | 'macerado' | 'hervido' | 'fermentacion' | 'vaso'
 export interface Notice { level: 'peligro' | 'aviso' | 'nota'; stage: Stage; text: string; fix: string }

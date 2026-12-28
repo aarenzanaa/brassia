@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import { aprender, ajustePara, catalogo, equipoDe, existencias, NO_TUNING, simulate, toRecipe, toStyle, WATERS, type Aprendido, type Datos, type Equipment, type Recipe, type Stage, type TableName, type Tuning } from '../../engine/src/index'
+import { aprender, ajustePara, catalogo, equipoDe, existencias, gastosFijos, NO_TUNING, simulate, toRecipe, toStyle, WATERS, type Aprendido, type Datos, type Equipment, type Recipe, type Stage, type TableName, type Tuning } from '../../engine/src/index'
 
 export type View = 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
 export const STAGES: { id: Stage; tab: string; title: string; text: string }[] = [
@@ -93,7 +93,7 @@ const memo = <A extends unknown[], R>(fn: (...a: A) => R) => { let k: A | null =
 const cat = memo((d: Datos) => ({ ...catalogo(d), waters: WATERS })), stock = memo(existencias), styles = memo((t: Datos['tipos_cerveza']) => t.filter(x => x.di_max && x.nombre).map(toStyle)), learned = memo((d: Datos, e: Equipment) => aprender(d, e))
 export const useCatalog = () => cat(useStore(s => s.datos)), useStock = () => stock(useStore(s => s.datos)), useStyles = () => styles(useStore(s => s.datos.tipos_cerveza)), useAprendido = (): Aprendido => learned(useStore(s => s.datos), useStore(s => s.equipo))
 export function useTune(): Tuning & { n: number } {
-  const a = useAprendido(), y = useStore(s => s.recipe.yeast.item.id), own = useStore(s => s.recipe.equipment.id === 'mi-equipo')
-  return useMemo(() => own ? { ...ajustePara(a, y), n: a.n } : { ...NO_TUNING, n: 0 }, [a, y, own])
+  const a = useAprendido(), y = useStore(s => s.recipe.yeast.item.id), own = useStore(s => s.recipe.equipment.id === 'mi-equipo'), d = useStore(s => s.datos)
+  return useMemo(() => own ? { ...ajustePara(a, y), fijos: gastosFijos(d), n: a.n } : { ...NO_TUNING, n: 0 }, [a, y, own, d])
 }
 export function useResult() { const recipe = useStore(s => s.recipe), tune = useTune(); return useMemo(() => simulate(recipe, tune), [recipe, tune]) }
