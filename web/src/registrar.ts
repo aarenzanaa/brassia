@@ -31,4 +31,4 @@ export async function guardarCompleta(e: Completa, id: number | null, ok: string
     return out
   }, ok)
 }
-export async function registrar(r: Recipe, s: Result) { if (await guardarCompleta(aCuaderno(r, s, get().datos), null, 'Elaboración registrada en el cuaderno')) set({ view: 'cuaderno' }) }
+export async function registrar(r: Recipe, s: Result) { if (await guardarCompleta(aCuaderno(r, s, get().datos), null, 'Apuntada en Mis cervezas')) set({ view: 'cervezas' }) }

@@ -16,12 +16,12 @@ function useTiles() {
   return useMemo(() => {
     const c = document.createElement('canvas'); c.width = c.height = 256
     const g = c.getContext('2d')!; g.scale(256 / 60, 256 / 60)
-    g.fillStyle = '#f3f6fb'; g.fillRect(0, 0, 60, 60)
-    g.fillStyle = '#8fb0e6'; for (const [x, y] of [[0, 0], [60, 0], [0, 60], [60, 60]]) { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill() }
-    g.fillStyle = '#2450b2'; g.fill(new Path2D('M30 6 37 23 54 30 37 37 30 54 23 37 6 30 23 23Z'))
-    g.fillStyle = '#f2b632'; g.beginPath(); g.arc(30, 30, 6, 0, 7); g.fill()
-    g.strokeStyle = '#cbd6e8'; g.lineWidth = 1.2; g.strokeRect(0, 0, 60, 60)
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 4); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+    g.fillStyle = '#f4f8fd'; g.fillRect(0, 0, 60, 60)
+    g.strokeStyle = '#c9dbf0'; g.lineWidth = 1; for (const y of [0, 15, 30, 45, 60]) { g.beginPath(); g.moveTo(0, y); g.lineTo(60, y); g.stroke() }
+    g.fillStyle = '#dbe9fb'; g.fillRect(0, 0, 30, 15); g.fillStyle = '#fdeec9'; g.fillRect(30, 30, 30, 15); g.fillStyle = '#def0e0'; g.fillRect(15, 45, 30, 15)
+    for (const y of [0, 15, 30, 45, 60]) { g.beginPath(); g.moveTo(0, y); g.lineTo(60, y); g.stroke() }
+    for (let k = 0; k < 4; k++) for (const x of k % 2 ? [15, 45] : [0, 30, 60]) { g.beginPath(); g.moveTo(x, k * 15); g.lineTo(x, k * 15 + 15); g.stroke() }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
     return t
   }, [])
 }
@@ -84,7 +84,7 @@ function Mill({ r, live }: { r: Recipe; live: Live }) {
       <mesh ref={a} position-x={-(R + gap)} rotation-x={Math.PI / 2}><cylinderGeometry args={[R, R, 0.6, 14]} /><meshStandardMaterial {...STEEL} color="#c4cfdb" flatShading /></mesh>
       <mesh ref={b} position-x={R + gap} rotation-x={Math.PI / 2}><cylinderGeometry args={[R, R, 0.6, 14]} /><meshStandardMaterial {...STEEL} color="#c4cfdb" flatShading /></mesh>
     </group>
-    {[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x * 0.55, 0.66, z * 0.3]} rotation-z={x * 0.07}><boxGeometry args={[0.09, 1.34, 0.09]} /><meshStandardMaterial color="#1d3f92" roughness={0.4} /></mesh>)}
+    {[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x * 0.55, 0.66, z * 0.3]} rotation-z={x * 0.07}><boxGeometry args={[0.09, 1.34, 0.09]} /><meshStandardMaterial color="#b9d3f2" roughness={0.4} /></mesh>)}
     <mesh position-y={0.32}><cylinderGeometry args={[0.42, 0.32, 0.62, 32, 1, true]} /><meshStandardMaterial {...STEEL} side={THREE.DoubleSide} /></mesh>
     <mesh position-y={0.5} rotation-x={-Math.PI / 2}><circleGeometry args={[0.38, 32]} /><meshStandardMaterial color={dark} roughness={1} /></mesh>
     <Particles n={70} color="#e7c27c" size={0.022} stretch={1.6} on={() => live.current.milling * (live.current.hopper > 0.005 ? 1 : 0)} move={(i, t, o) => { const q = (t * 1.4 + rnd(i, 1)) % 1; o.position.set((rnd(i, 2) - 0.5) * (gap * 1.6 + 0.05), 1.4 - q * q * 0.9, (rnd(i, 3) - 0.5) * 0.4) }} />
@@ -192,19 +192,19 @@ function World({ r, s, tags }: { r: Recipe; s: Result; tags: React.MutableRefObj
   }))
   const vessels = [<Mill r={r} live={live} />, <MashTun r={r} s={s} live={live} color={s.hex} />, <Kettle r={r} s={s} live={live} />, <Fermenter r={r} s={s} live={live} />, <Glass r={r} s={s} live={live} />]
   return <>
-    <color attach="background" args={['#17337a']} />
+    <color attach="background" args={['#d3e5fb']} />
     <ambientLight intensity={0.5} /><directionalLight position={[-5, 9, 8]} intensity={1.9} />
-    <Environment frames={1} resolution={128}><color attach="background" args={['#5f78ad']} /><Lightformer intensity={3} position={[-4, 5, 5]} scale={[7, 4, 1]} /><Lightformer intensity={1.6} position={[6, 3, 4]} scale={[3, 6, 1]} /><Lightformer intensity={1} color="#ffd9a0" position={[0, -3, 5]} scale={[12, 2, 1]} /></Environment>
+    <Environment frames={1} resolution={128}><color attach="background" args={['#8b98ad']} /><Lightformer intensity={3} position={[-4, 5, 5]} scale={[7, 4, 1]} /><Lightformer intensity={1.6} position={[6, 3, 4]} scale={[3, 6, 1]} /><Lightformer intensity={1} color="#ffd9a0" position={[0, -3, 5]} scale={[12, 2, 1]} /></Environment>
     <mesh position={[0, 1.4, -2.2]}><planeGeometry args={[30, 3]} /><meshStandardMaterial map={tiles} roughness={0.35} /></mesh>
-    <mesh position={[0, 2.95, -2.14]}><boxGeometry args={[30, 0.12, 0.12]} /><meshStandardMaterial color="#f2b632" roughness={0.4} /></mesh>
-    <mesh position={[0, 6, -2.2]}><planeGeometry args={[60, 6.2]} /><meshBasicMaterial color="#17337a" /></mesh>
+    <mesh position={[0, 2.95, -2.14]}><boxGeometry args={[30, 0.08, 0.12]} /><meshStandardMaterial color="#f0b43c" roughness={0.4} /></mesh>
+    <mesh position={[0, 6, -2.2]}><planeGeometry args={[60, 6.2]} /><meshBasicMaterial color="#d3e5fb" /></mesh>
     <mesh position={[0, -0.35, 0.2]}><boxGeometry args={[30, 0.7, 4.6]} /><meshStandardMaterial color="#f1f4f8" roughness={0.25} /></mesh>
-    <mesh position={[0, -3.7, 0]}><boxGeometry args={[30, 6, 3.8]} /><meshStandardMaterial color="#1d3f92" roughness={0.6} /></mesh>
+    <mesh position={[0, -3.7, 0]}><boxGeometry args={[30, 6, 3.8]} /><meshStandardMaterial color="#b9d3f2" roughness={0.6} /></mesh>
     <Pipe pts={PIPE_A} /><Pipe pts={PIPE_B} />
     {vessels.map((v, i) => <group key={i} position-x={XS[i]} onClick={e => { e.stopPropagation(); if (e.delta < 6) goStage(i) }} onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = '' }}>
       {v}<mesh rotation-x={-Math.PI / 2} position-y={0.006}><circleGeometry args={[i === 4 ? 0.62 : 1.15, 40]} /><meshBasicMaterial color="#10214f" transparent opacity={0.16} depthWrite={false} /></mesh>
     </group>)}
-    <mesh ref={ring} rotation-x={-Math.PI / 2} position={[XS[stage], 0.02, 0]}><ringGeometry args={[1.25, 1.34, 64]} /><meshBasicMaterial color="#f2b632" /></mesh>
+    <mesh ref={ring} rotation-x={-Math.PI / 2} position={[XS[stage], 0.02, 0]}><ringGeometry args={[1.25, 1.31, 64]} /><meshBasicMaterial color="#1f4fb8" /></mesh>
     <OrbitControls makeDefault enablePan={false} enableZoom={false} minPolarAngle={0.9} maxPolarAngle={1.55} minAzimuthAngle={-0.75} maxAzimuthAngle={0.75} rotateSpeed={0.6} />
     <Rig />
   </>
@@ -212,7 +212,7 @@ function World({ r, s, tags }: { r: Recipe; s: Result; tags: React.MutableRefObj
 class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   state = { bad: false }
   static getDerivedStateFromError() { return { bad: true } }
-  render() { return this.state.bad ? <p className="no3d">Este navegador no puede mostrar la cervecería en 3D. El resto de la demo funciona igual.</p> : this.props.children }
+  render() { return this.state.bad ? <p className="no3d">Este navegador no puede mostrar la cervecería en 3D. El resto funciona igual.</p> : this.props.children }
 }
 export default function Scene({ r, s }: { r: Recipe; s: Result }) {
   const box = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(true)

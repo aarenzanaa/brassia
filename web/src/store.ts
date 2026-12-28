@@ -2,22 +2,22 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { aprender, ajustePara, catalogo, equipoDe, existencias, NO_TUNING, simulate, toRecipe, toStyle, WATERS, type Aprendido, type Datos, type Equipment, type Recipe, type Stage, type TableName, type Tuning } from '../../engine/src/index'
 
-export type View = 'elaborar' | 'predecir' | 'cuaderno' | 'almacen' | 'utiles' | 'datos'
+export type View = 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
 export const STAGES: { id: Stage; tab: string; title: string; text: string }[] = [
-  { id: 'molienda', tab: 'Moler', title: 'Molienda y tolva', text: 'Cuánto grano cabe, cuántas cargas haces y cómo queda molido.' },
-  { id: 'macerado', tab: 'Macerar', title: 'Macerado', text: 'Más caliente deja más cuerpo; más fresco, más alcohol.' },
-  { id: 'hervido', tab: 'Hervir', title: 'Hervido y lúpulo', text: 'El tiempo decide cuánto amargor sueltan los lúpulos.' },
-  { id: 'fermentacion', tab: 'Fermentar', title: 'Fermentación', text: 'La levadura convierte azúcar en alcohol y aromas.' },
-  { id: 'vaso', tab: 'Servir', title: 'Envasado y vaso', text: 'Gas, reposo y temperatura de servicio.' }]
+  { id: 'molienda', tab: 'Grano', title: '¿Cuánta y con qué malta?', text: 'Elige los litros y las maltas. Es lo que da el alcohol y el color.' },
+  { id: 'macerado', tab: 'Macerado', title: 'El agua y el grano', text: 'Más caliente, más cuerpo. Más fresco, más alcohol.' },
+  { id: 'hervido', tab: 'Hervido', title: 'Hervir con el lúpulo', text: 'El lúpulo que entra pronto amarga; el que entra al final da aroma.' },
+  { id: 'fermentacion', tab: 'Fermentar', title: 'La levadura trabaja', text: 'Convierte el azúcar en alcohol. Aquí mandan la temperatura y los días.' },
+  { id: 'vaso', tab: 'Embotellar', title: 'Embotellar', text: 'Decide cuánto gas quieres.' }]
 export interface Simulacion { id: string; data: Recipe }
 export interface Importacion { nombre: string; fecha: string; report: { tabla: string; origen: string; leidas: number; importadas: number; huerfanas: number }[] }
 interface State {
   ready: boolean; error: string; datos: Datos; simulaciones: Simulacion[]; equipo: Equipment; equipos: Equipment[]; importacion: Importacion | null; base: string
   recipe: Recipe; recipeId: string; saved: Recipe | null; past: Recipe[]; future: Recipe[]
-  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null
+  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; fin: boolean; sucio: boolean
 }
 const KEY = 'brassia-borrador-2'
-export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'elaborar', stage: 0, cam: typeof innerWidth === 'number' && innerWidth < 700 ? 0 : null, p: null, playing: false, toast: '', brew: null } as unknown as State))
+export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: false, sucio: false, stage: 0, cam: 0, p: null, playing: false, toast: '', brew: null } as unknown as State))
 export const { getState: get, setState: set } = useStore
 
 /* ---------- Servidor ---------- */
@@ -38,7 +38,7 @@ export async function cargar(first = false) {
     if (first) {
       let d: { recipe: Recipe; recipeId: string; saved: Recipe | null } | null = null
       try { d = JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { /* sin borrador */ }
-      if (d?.recipe?.grains && d.recipe.mash) set(d); else abrirPrimera()
+      if (d?.recipe?.grains && d.recipe.mash) set({ ...d, saved: JSON.stringify(d.saved) === JSON.stringify(d.recipe) ? d.recipe : d.saved }); else abrirPrimera()
     } else if (!sigueAbierta()) abrirPrimera()
   } catch (e) { set({ error: (e as Error).message, ready: get().ready }) }
 }
@@ -69,7 +69,7 @@ export const undo = () => { const s = get(), r = s.past.at(-1); last = 0; if (r)
 export const redo = () => { const s = get(), r = s.future[0]; last = 0; if (r) set({ recipe: r, future: s.future.slice(1), past: [...s.past, s.recipe] }) }
 let toastTimer = 0
 export const say = (toast: string, long = false) => { set({ toast }); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: '' }), long ? 7000 : 3200) }
-const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false }) }
+const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false, stage: 0, cam: 0, fin: false }) }
 export function openRecipe(id: string) {
   const s = get()
   if (id[0] === 'r') { const r = s.datos.recetas.find(x => 'r' + x.id === id); if (r) abrir(toRecipe(s.datos, r, s.equipo), id) } else { const x = s.simulaciones.find(q => q.id === id); if (x) abrir(x.data, id) }
@@ -86,7 +86,7 @@ export const saveRecipe = () => intentar(async () => {
 }, 'Simulación guardada')
 export const deleteSim = () => intentar(async () => { const s = get(); await api('simulaciones/' + s.recipeId, 'DELETE'); set({ simulaciones: s.simulaciones.filter(x => x.id !== s.recipeId) }); abrirPrimera() }, 'Simulación borrada')
 export const saveEquipo = (e: Equipment) => intentar(async () => { await api('equipos/' + e.id, 'PUT', e); set({ equipo: e }); edit(r => ({ ...r, equipment: e })) }, 'Equipo guardado y puesto en la receta abierta')
-export const goStage = (i: number, cam = true) => { const s = get(); set({ stage: i, playing: false, ...(cam ? { cam: i } : {}), ...(s.p !== null ? { p: i + 0.5 } : {}) }) }
+export const goStage = (i: number, cam = true) => { const s = get(); set({ stage: i, fin: false, playing: false, ...(cam ? { cam: i } : {}), ...(s.p !== null ? { p: i + 0.5 } : {}) }) }
 
 /* ---------- Derivados de la base de datos ---------- */
 const memo = <A extends unknown[], R>(fn: (...a: A) => R) => { let k: A | null = null, v: R; return (...a: A) => { if (!k || a.some((x, i) => x !== k![i])) { v = fn(...a); k = a } return v } }
