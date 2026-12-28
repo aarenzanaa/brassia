@@ -1,7 +1,7 @@
-// Prueba la API en marcha: node scripts/prueba-api.mjs http://localhost:8095 [archivo.mdb]
+// Prueba la API en marcha: node scripts/prueba-api.mjs http://localhost:8080 [archivo.mdb]
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const base = (process.argv[2] ?? 'http://localhost:8095') + '/api/'
+const base = (process.argv[2] ?? 'http://localhost:8080') + '/api/'
 const call = async (p, method = 'GET', body) => { const raw = body instanceof Uint8Array, r = await fetch(base + p, { method, headers: body === undefined ? {} : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) }); return [r.status, r.status === 204 ? null : await r.json()] }
 let [s, t] = await call('health'); assert.equal(s, 200); console.log('Base:', t.base)
 const [, before] = await call('todo'), n = before.datos.recetas.length

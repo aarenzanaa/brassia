@@ -27,7 +27,7 @@ services:
       PGDATABASE: brassia
       PGPASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
       SEED_DIR: /semilla
-    volumes: ["./datos:/semilla:ro"]
+    volumes: ["./datos:/semilla:ro,z"]
     networks: [interna, publica]
     read_only: true
     cap_drop: [ALL]
@@ -41,7 +41,7 @@ services:
     build: { context: ., dockerfile: web/Dockerfile }
     restart: unless-stopped
     depends_on: { api: { condition: service_healthy } }
-    ports: ["${BIND:-127.0.0.1}:${PORT:-8095}:8080"]
+    ports: ["${BIND:-127.0.0.1}:${PORT:-8080}:8080"]
     networks: [publica]
     read_only: true
     tmpfs: [/tmp]

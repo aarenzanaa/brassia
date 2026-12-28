@@ -5,3 +5,4 @@ base-de-datos
 datos/*.mdb
 listo
 .modo
+*.tar.gz

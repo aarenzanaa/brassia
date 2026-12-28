@@ -9,8 +9,9 @@ App de Álvaro para llevar y predecir sus elaboraciones de cerveza. Habla en esp
 - `listo/`: versión compilada para arrancar sin Docker. Se regenera con `npm run listo`.
 
 ## Comandos
+- `sh instalar.sh`: instala o actualiza en cualquier Linux o macOS. Es POSIX sh: compruébalo con `shellcheck -s sh`
 - `npm ci`, `npm test`, `npm run typecheck`, `npm run build`
-- `node scripts/prueba-api.mjs http://localhost:8095 [archivo.mdb]`: prueba la API en marcha y deja los datos como estaban
+- `node scripts/prueba-api.mjs http://localhost:8080 [archivo.mdb]`: prueba la API en marcha y deja los datos como estaban
 - `docker compose up -d --build --wait`
 
 ## Reglas

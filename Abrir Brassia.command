@@ -2,8 +2,8 @@
 # Arranca Brassia y la abre en el navegador. Usa Docker; si no hay, una base de datos incorporada.
 cd "$(dirname "$0")" || exit 1
 export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.homebrew/bin:$HOME/.docker/bin:$HOME/.orbstack/bin:/Applications/Docker.app/Contents/Resources/bin"
-[ -f .env ] || (umask 077; printf 'DB_PASSWORD=%s\nPORT=8095\nBIND=127.0.0.1\n' "$(LC_ALL=C tr -dc 'a-f0-9' < /dev/urandom | head -c 48)" > .env)
-PORT=$(sed -n 's/^PORT=//p' .env); PORT=${PORT:-8095}; URL="http://localhost:$PORT"
+[ -f .env ] || (umask 077; printf 'DB_PASSWORD=%s\nPORT=8080\nBIND=127.0.0.1\n' "$(LC_ALL=C tr -dc 'a-f0-9' < /dev/urandom | head -c 48)" > .env)
+PORT=$(sed -n 's/^PORT=//p' .env); PORT=${PORT:-8080}; URL="http://localhost:$PORT"
 abrir() { if command -v open >/dev/null; then open "$URL"; else echo "Abre $URL"; fi; }
 vivo() { curl -fs -m 3 "$URL/api/health" 2>/dev/null | grep -q '"ok":true'; }
 if vivo; then echo "Brassia ya estaba en marcha."; abrir; exit 0; fi
