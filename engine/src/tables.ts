@@ -1,10 +1,10 @@
 /** Tablas de la aplicación y su equivalencia exacta con la base de Access. */
 export type ColType = 'int' | 'num' | 'text' | 'bool' | 'date' | 'time'
 export interface Col { name: string; from: string; type: ColType; ref?: TableName }
-export type TableName = 'elementos' | 'compras' | 'quimicos' | 'compras_quimico' | 'pasos' | 'tipos_cerveza' | 'recetas' | 'ingredientes' | 'maceracion' | 'filtrado' | 'quimicos_receta' | 'correccion_densidad' | 'ajuste_densidad' | 'co2_propio' | 'extraccion' | 'configuracion'
+export type TableName = 'elementos' | 'compras' | 'quimicos' | 'compras_quimico' | 'pasos' | 'tipos_cerveza' | 'recetas' | 'ingredientes' | 'maceracion' | 'filtrado' | 'quimicos_receta' | 'correccion_densidad' | 'ajuste_densidad' | 'co2_propio' | 'extraccion' | 'configuracion' | 'catas' | 'lecturas'
 const c = (name: string, from: string, type: ColType, ref?: TableName): Col => ({ name, from, type, ref })
 /** El orden importa: primero las tablas a las que apuntan las demás. */
-export const TABLES: Record<TableName, { from: string; cols: Col[] }> = {
+export const TABLES: Record<TableName, { from: string; cols: Col[]; /** no viene de Access */ propia?: true }> = {
   elementos: { from: 'Elementos', cols: [c('id', 'Id_Elemento', 'int'), c('tipo', 'Tipo', 'int'), c('nombre', 'Nombre', 'text'), c('forma', 'Forma', 'text'), c('extraccion_potencial', 'Extraccion potencial', 'num'), c('color', 'Color', 'num'), c('marca', 'Marca', 'text'), c('extraccion_porcentaje', 'Extraccion porcentaje', 'num'), c('adicionable', 'Adicionable', 'bool'), c('alpha', 'Alpha ácido', 'num'), c('pellet', 'Pellet', 'bool'), c('caracteristicas', 'Características', 'text'), c('regulacion', 'Regulación', 'num'), c('regularizacion', 'Regularización', 'num')] },
   compras: { from: 'Compra', cols: [c('id', 'Id_Compra', 'int'), c('elemento', 'Elemento', 'int', 'elementos'), c('cantidad', 'CantidadCompra', 'num'), c('precio', 'Precio', 'num'), c('fecha', 'Fecha', 'date')] },
   quimicos: { from: 'Quimicos', cols: [c('id', 'Id_Quimico', 'int'), c('nombre', 'Nombre Quimico', 'text'), c('caracteristicas', 'Caracteristicas', 'text'), c('regularizacion', 'Regularización', 'num')] },
@@ -20,7 +20,9 @@ export const TABLES: Record<TableName, { from: string; cols: Col[] }> = {
   ajuste_densidad: { from: 'Ajuste densidad', cols: [c('id', 'ID', 'int'), c('densidad', 'Densidad', 'num'), c('azucar', 'Azucar', 'num'), c('agua', 'Agua', 'num')] },
   co2_propio: { from: 'CO2 propio', cols: [c('id', 'ID', 'int'), c('temperatura', 'Temperatura', 'num'), c('co2', 'CO2', 'num')] },
   extraccion: { from: 'Extracción', cols: [c('id', 'Id', 'int'), c('potencial', 'Extracción potencial', 'int'), c('porcentaje', 'Porcentaje', 'num')] },
-  configuracion: { from: 'Configuración', cols: [c('id', 'Id_Conf', 'int'), c('precio_agua', 'Precio_Agua', 'num'), c('precio_kw', 'Precio_Kw', 'num'), c('ruta_fotos', 'Ruta_Fotos', 'text'), c('capacidad_hervir', 'Capacidad_Antes_Hervir', 'num')] }
+  configuracion: { from: 'Configuración', cols: [c('id', 'Id_Conf', 'int'), c('precio_agua', 'Precio_Agua', 'num'), c('precio_kw', 'Precio_Kw', 'num'), c('ruta_fotos', 'Ruta_Fotos', 'text'), c('capacidad_hervir', 'Capacidad_Antes_Hervir', 'num')] },
+  catas: { from: 'Catas', propia: true, cols: [c('id', 'Número', 'int'), c('receta', 'Elaboración', 'int', 'recetas'), c('fecha', 'Fecha', 'date'), c('quien', 'Quién', 'text'), c('nota', 'Nota, de 1 a 5', 'int'), c('aroma', 'Aroma', 'int'), c('amargor', 'Amargor', 'int'), c('cuerpo', 'Cuerpo', 'int'), c('gas', 'Gas', 'int'), c('cambiaria', 'Qué cambiaría', 'text')] },
+  lecturas: { from: 'Lecturas de fermentación', propia: true, cols: [c('id', 'Número', 'int'), c('receta', 'Elaboración', 'int', 'recetas'), c('fecha', 'Fecha', 'date'), c('hora', 'Hora', 'time'), c('densidad', 'Densidad', 'num'), c('temperatura', 'Temperatura', 'num'), c('nota', 'Nota', 'text')] }
 }
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[]
 
@@ -36,7 +38,11 @@ export interface Ingrediente { id: number; receta: number; paso: N; ingrediente:
 export interface Maceracion { id: number; receta: number; paso: N; volumen: N; hervidor: N; macerador: N; inicio: S; final: S; tiempo: N; relacion: N }
 export interface Filtrado { id: number; receta: number; paso: N; litros: N; densidad: N; temperatura: N }
 export interface QuimicoReceta { id: number; receta: number; quimico: N; cantidad: N; coste: N }
+/** En aroma, amargor, cuerpo y gas: -1 falta, 0 en su punto, 1 sobra */
+export interface Cata { id: number; receta: number; fecha: S; quien: S; nota: N; aroma: N; amargor: N; cuerpo: N; gas: N; cambiaria: S }
+export interface Lectura { id: number; receta: number; fecha: S; hora: S; densidad: N; temperatura: N; nota: S }
 export interface Datos {
+  catas: Cata[]; lecturas: Lectura[]
   elementos: Elemento[]; compras: Compra[]; quimicos: Quimico[]; compras_quimico: CompraQuimico[]; pasos: Paso[]; tipos_cerveza: TipoCerveza[]
   recetas: Receta[]; ingredientes: Ingrediente[]; maceracion: Maceracion[]; filtrado: Filtrado[]; quimicos_receta: QuimicoReceta[]
   correccion_densidad: { id: number; correccion: N }[]; ajuste_densidad: { id: number; densidad: N; azucar: N; agua: N }[]; co2_propio: { id: number; temperatura: N; co2: N }[]
@@ -57,6 +63,7 @@ export function convert(read: (accessTable: string) => Record<string, unknown>[]
     return t === 'date' ? d.toISOString().slice(0, 10) : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
   }
   for (const t of TABLE_NAMES) {
+    if (TABLES[t].propia) { out[t] = []; continue }
     const rows = read(TABLES[t].from), ids = new Set<unknown>(), kept: Record<string, unknown>[] = []
     let orphans = 0
     for (const r of rows) {

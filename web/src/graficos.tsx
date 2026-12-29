@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AZUCAR, costeDe, ebcToHex, ficha, type Datos, type Elemento, type Existencia, type Ficha, type Receta } from '../../engine/src/index'
 import { fmt } from './ui'
-const AZUL = '#1f4fb8'
+const AZUL = '#1b4fb3'
 export function useAncho(min = 220) { const ref = useRef<HTMLDivElement>(null), [w, setW] = useState(420); useEffect(() => { const o = new ResizeObserver(e => setW(Math.max(min, Math.floor(e[0].contentRect.width)))); if (ref.current) o.observe(ref.current); return () => o.disconnect() }, [min]); return [ref, w] as const }
 /** Marcas redondas para un eje */
 export function marcas(lo: number, hi: number, n = 4) { const raw = (hi - lo || 1) / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= raw)!, out: number[] = []; for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(Math.abs(v) < step / 1e6 ? 0 : v); return { out, step, d: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) } }
@@ -26,7 +26,7 @@ export function Nube({ pts, x, y, onPick, h = 280 }: { pts: Punto[]; x: string; 
   const move = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(), a = e.clientX - r.left, b = e.clientY - r.top; let best = -1, q = 900; pts.forEach((z, i) => { const k = (px(z.x) - a) ** 2 + (py(z.y) - b) ** 2; if (k < q) { q = k; best = i } }); setOn(best < 0 ? null : best) }
   return <div className="graf" ref={ref}><svg width={w} height={h} role="img" aria-label={`${y} frente a ${x} de ${pts.length} elaboraciones`} style={{ cursor: p ? 'pointer' : 'default' }} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setOn(null)} onClick={() => p && onPick(p.id)}>
     {my.out.map(v => <g key={v}><line x1={L} x2={w - 12} y1={py(v)} y2={py(v)} className="grid" /><text x={L - 8} y={py(v) + 5} textAnchor="end">{fmt(v, my.d)}</text></g>)}{mx.out.map(v => <text key={v} x={px(v)} y={B + 18} textAnchor="middle">{fmt(v, 0)}</text>)}<text x={w - 12} y={h - 4} textAnchor="end">{x}</text><text x={0} y={11}>{y}</text>
-    {pts.map((z, i) => <circle key={z.id} cx={px(z.x)} cy={py(z.y)} r={on === i ? 10 : 7} fill={z.hex} stroke={on === i ? '#1a2436' : '#fff'} strokeWidth="2" />)}
+    {pts.map((z, i) => <circle key={z.id} cx={px(z.x)} cy={py(z.y)} r={on === i ? 10 : 7} fill={z.hex} stroke={on === i ? '#101c33' : '#fff'} strokeWidth="2" />)}
   </svg>{p && <div className="globo" style={{ left: Math.min(w - 200, Math.max(0, px(p.x) - 100)), top: Math.max(0, py(p.y) - 78) }}><b>{p.t}</b><span>{p.s}</span></div>}</div>
 }
 /** Dónde cae un valor dentro del margen de un estilo */

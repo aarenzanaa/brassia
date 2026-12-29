@@ -34,7 +34,7 @@ export const azulejo = once(() => {
   const n = 1024, C = 4, R = 8, g = 0.012
   const at = (u: number, v: number) => { const r = Math.floor(v * R), x = u * C + (r % 2 ? 0.5 : 0), c = mod(Math.floor(x), C), fx = x - Math.floor(x), fy = v * R - r, dx = Math.min(fx, 1 - fx) / C, dy = Math.min(fy, 1 - fy) / R; return { r, c, fx, fy, e: Math.min(dx, dy) } }
   const h = grid(n, (u, v) => { const t = at(u, v); if (t.e < g / 2) return 0.1 + 0.05 * fbm(u, v, 128, 128, 2, 9); const b = Math.min(1, (t.e - g / 2) / 0.006), tilt = ((hash(t.c, t.r, 3) - 0.5) * (t.fx - 0.5) + (hash(t.c, t.r, 4) - 0.5) * (t.fy - 0.5)) * 0.5; return 0.35 + 0.65 * (1 - (1 - b) ** 2) + tilt + 0.09 * fbm(u, v, 9, 14, 3, 12) })
-  const tint = [[214, 231, 250], [253, 236, 200], [219, 240, 224], [252, 224, 209]]
+  const tint = [[214, 229, 248], [226, 236, 249], [203, 220, 243], [236, 242, 250]]
   return { normal: normal(h, n, 2.6), rough: gray(grid(n, (u, v) => at(u, v).e < g / 2 ? 1 : 0.12 + 0.12 * fbm(u, v, 12, 12, 3, 31)), n, 0, 1), color: color(n, (u, v) => { const t = at(u, v); if (t.e < g / 2) { const k = 196 + 24 * fbm(u, v, 64, 64, 2, 2); return [k, k - 3, k - 8] } const q = hash(t.c, t.r, 7), base = q > 0.8 ? tint[Math.floor(hash(t.c, t.r, 8) * 4)] : [248, 247, 243], k = 1 - 0.035 * hash(t.c, t.r, 9) - 0.03 * fbm(u, v, 8, 8, 3, 5); return [base[0] * k, base[1] * k, base[2] * k] }) }
 })
 /** Encimera de roble: listones con veta */

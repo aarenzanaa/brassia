@@ -3,7 +3,7 @@
 App de Álvaro para llevar y predecir sus elaboraciones de cerveza. Habla en español. Los textos de la interfaz también van en español, claros y sin jerga.
 
 ## Estructura
-- `engine/`: cálculo puro en TypeScript, compartido por web y API. `simulate.ts` (modelo), `legacy.ts` y `brau.ts` (fórmulas originales de la base de Access, existencias, costes, aprendizaje), `tables.ts` (definición única de las 16 tablas y su equivalencia con Access).
+- `engine/`: cálculo puro en TypeScript, compartido por web y API. `simulate.ts` (modelo), `legacy.ts` y `brau.ts` (fórmulas originales de la base de Access, existencias, costes, aprendizaje), `tables.ts` (definición única de las 18 tablas; las marcadas `propia` no vienen de Access), `dia.ts` (pasos y correcciones del día de elaboración), `fermentacion.ts`, `cata.ts`, `disenar.ts` (receta a medida), `ejemplo.ts` (datos de ejemplo y base para empezar de cero).
 - `api/`: Fastify. `db.ts` genera el esquema desde `tables.ts` y usa PostgreSQL (con `PGHOST`) o PGlite (sin él).
 - `web/`: React, Vite, Zustand y React Three Fiber. Todo se carga de una vez con `/api/todo` y se calcula en el navegador.
 - `listo/`: versión compilada para arrancar sin Docker. Se regenera con `npm run listo`.
@@ -12,11 +12,16 @@ App de Álvaro para llevar y predecir sus elaboraciones de cerveza. Habla en esp
 - `./start.sh` y `./stop.sh`: arrancar y parar
 - Los `.command` son atajos del Mac de Álvaro: no se suben, están en `.gitignore`
 - `sh instalar.sh`: instala o actualiza en cualquier Linux o macOS. Es POSIX sh: compruébalo con `shellcheck -s sh`
-- `npm ci`, `npm test`, `npm run typecheck`, `npm run build`
+- `npm ci`, `npm test`, `npm run typecheck`, `npm run listo`, `npm run test:api`, `npm run test:web`
 - `node scripts/prueba-api.mjs http://localhost:8080 [archivo.mdb]`: prueba la API en marcha y deja los datos como estaban
 - `docker compose up -d --build --wait`
 
+## Aspecto
+Blanco, azul marino y amarillo; IBM Plex Sans. El azul es para lo interactivo y el amarillo para la acción principal y lo que pide atención. El rojo, solo para errores, borrar y lo que falta. Nada de tonos pastel por sección. Las variables están al principio de `styles.css` y la identidad, al final.
+
 ## Reglas
+- El día de elaboración en marcha se guarda en `ajustes` (clave `jornada`) y se comparte entre pantallas: gana el cambio con `mod` más alto.
+- Importar de Access no borra catas ni lecturas (`conservar` en `db.ts`).
 - `datos/*.mdb` y la base contienen datos reales: no los borres ni los subas a ningún sitio. El repositorio de GitHub es público.
 - Un cambio de esquema es una migración nueva al final de `MIGRATIONS`; no edites las existentes. La primera se genera desde `tables.ts`, así que una columna nueva allí también necesita su migración.
 - Las fórmulas de `legacy.ts` y `ficha()` reproducen la base de Access: si cambian, deja de cuadrar el histórico.

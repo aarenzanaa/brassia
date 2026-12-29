@@ -4,9 +4,9 @@ import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
 import MDBReader from 'mdb-reader'
 import { z } from 'zod'
-import { convert, forecast, simulate, TABLES, type Datos, type Recipe } from '../../engine/src/index'
-import { cols, connect, copia, insertar, leer, migrate, reemplazar, type Conn, type Db } from './db'
-import { datos as datosSchema, elaboracion, equipment, filas, HIJAS, recipe, tabla } from './schema'
+import { basico, convert, ejemplo, forecast, hoy, simulate, TABLES, type Datos, type Recipe } from '../../engine/src/index'
+import { cols, connect, conservar, copia, insertar, leer, migrate, reemplazar, type Conn, type Db } from './db'
+import { datos as datosSchema, elaboracion, equipment, filas, HIJAS, jornada, recipe, tabla } from './schema'
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, bodyLimit: 60 * 1024 * 1024 })
 class HttpError extends Error { constructor(public statusCode: number, message: string) { super(message) } }
@@ -27,8 +27,26 @@ app.get('/api/health', async () => { await db.q('SELECT 1'); return { ok: true, 
 const ajuste = async (c: Conn, k: string) => (await c.q('SELECT valor FROM ajustes WHERE clave=$1', [k]))[0]?.valor ?? null
 app.get('/api/todo', async () => ({
   datos: await leer(db), simulaciones: await db.q('SELECT id, data FROM simulaciones ORDER BY actualizada DESC'), equipos: (await db.q('SELECT data FROM equipos ORDER BY id')).map(r => r.data),
-  importacion: await ajuste(db, 'importacion'), base: db.kind
+  importacion: await ajuste(db, 'importacion'), base: db.kind, jornada: await ajuste(db, 'jornada'), ejemplo: await ajuste(db, 'ejemplo') === true
 }))
+
+/* El día de elaboración en marcha. Si dos pantallas lo cambian a la vez, gana lo último */
+const fijar = (c: Conn, k: string, v: unknown) => c.q('INSERT INTO ajustes VALUES ($1,$2) ON CONFLICT (clave) DO UPDATE SET valor=$2', [k, JSON.stringify(v)])
+app.get('/api/jornada', async () => ({ jornada: await ajuste(db, 'jornada') }))
+app.put('/api/jornada', async req => { const j = jornada.parse(req.body); await db.q("INSERT INTO ajustes VALUES ('jornada',$1) ON CONFLICT (clave) DO UPDATE SET valor=$1 WHERE (ajustes.valor->>'mod')::numeric <= $2", [JSON.stringify(j), j.mod]); return { jornada: await ajuste(db, 'jornada') } })
+app.delete('/api/jornada', async (_, reply) => { await db.q("DELETE FROM ajustes WHERE clave='jornada'"); return reply.code(204).send() })
+
+/* Empezar de cero, o con una cervecería de ejemplo. Nunca pisa datos propios */
+app.post('/api/inicio', async req => {
+  const { conEjemplo } = z.object({ conEjemplo: z.boolean() }).parse(req.body)
+  await db.tx(async c => {
+    const hay = (await c.q('SELECT 1 FROM recetas LIMIT 1'))[0] || (await c.q('SELECT 1 FROM elementos LIMIT 1'))[0]
+    if (hay && (await ajuste(c, 'ejemplo')) !== true) throw new HttpError(409, 'Ya tienes datos. Para empezar de cero, descarga antes una copia.')
+    if (hay) await copia(c, 'Antes de quitar los datos de ejemplo')
+    await reemplazar(c, conEjemplo ? ejemplo(hoy()) : basico()); await c.q("DELETE FROM ajustes WHERE clave IN ('importacion', 'jornada')"); await fijar(c, 'ejemplo', conEjemplo)
+  })
+  return { ok: true }
+})
 
 /* Cualquier tabla */
 app.post('/api/tabla/:tabla', async (req, reply) => { const t = tablaDe(req.params), row = filas[t].parse(req.body); return reply.code(201).send(await insertar(db, t, row, row.id !== undefined)) })
@@ -73,14 +91,14 @@ async function importar(buf: Buffer, nombre: string) {
   if (faltan.length) throw new HttpError(400, `Faltan tablas en ese archivo: ${faltan.join(', ')}. Elige «Brau meister_bs.mdb», que es el que guarda los datos.`)
   const { datos, report } = convert(t => names.includes(t) ? reader.getTable(t).getData() as Record<string, unknown>[] : [])
   const info = { nombre, fecha: new Date().toISOString(), report }
-  await db.tx(async c => { await copia(c, `Antes de importar ${nombre}`); await reemplazar(c, datos); await c.q('INSERT INTO ajustes VALUES ($1,$2) ON CONFLICT (clave) DO UPDATE SET valor=$2', ['importacion', JSON.stringify(info)]) })
+  await db.tx(async c => { await copia(c, `Antes de importar ${nombre}`); await reemplazar(c, await conservar(c, datos)); await fijar(c, 'importacion', info); await fijar(c, 'ejemplo', false) })
   return info
 }
 app.post('/api/importar', async req => { if (!Buffer.isBuffer(req.body)) throw new HttpError(400, 'Envía el archivo .mdb.'); return importar(req.body, String((req.query as { nombre?: string }).nombre ?? 'archivo.mdb').slice(0, 120)) })
 app.get('/api/copias', async () => db.q("SELECT id, creada, motivo, jsonb_array_length(data->'recetas') AS elaboraciones FROM copias ORDER BY id DESC"))
-app.post('/api/copias/:id/restaurar', async req => { const id = num(req.params); await db.tx(async c => { const r = await c.q('SELECT data FROM copias WHERE id=$1', [id]); if (!r[0]) throw new HttpError(404, 'No existe esa copia.'); await copia(c, 'Antes de restaurar una copia'); await reemplazar(c, r[0].data as Datos) }); return { ok: true } })
+app.post('/api/copias/:id/restaurar', async req => { const id = num(req.params); await db.tx(async c => { const r = await c.q('SELECT data FROM copias WHERE id=$1', [id]); if (!r[0]) throw new HttpError(404, 'No existe esa copia.'); await copia(c, 'Antes de restaurar una copia'); const d = r[0].data as Datos; await reemplazar(c, d.catas ? d : await conservar(c, d)); await fijar(c, 'ejemplo', false) }); return { ok: true } })
 app.get('/api/exportar', async (_, reply) => reply.header('content-disposition', 'attachment; filename="brau-meister-copia.json"').send(await leer(db)))
-app.post('/api/restaurar', async req => { const d = datosSchema.parse(req.body) as unknown as Datos; await db.tx(async c => { await copia(c, 'Antes de restaurar un archivo'); await reemplazar(c, d) }); return { ok: true } })
+app.post('/api/restaurar', async req => { const d = datosSchema.parse(req.body) as unknown as Datos; await db.tx(async c => { await copia(c, 'Antes de restaurar un archivo'); await reemplazar(c, d.catas ? d : await conservar(c, d)); await fijar(c, 'ejemplo', false) }); return { ok: true } })
 
 for (const s of ['SIGTERM', 'SIGINT'] as const) process.once(s, async () => { await app.close(); await db?.close(); process.exit(0) })
 async function start() {

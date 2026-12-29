@@ -1,0 +1,52 @@
+name: Pruebas
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  codigo:
+    name: Cálculo, API y web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run listo
+      - run: npm run test:api
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:web
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: capturas, path: resultados, if-no-files-found: ignore }
+  instalador:
+    name: Instalar en un equipo sin Docker (${{ matrix.equipo }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ equipo: Intel/AMD, maquina: ubuntu-latest }, { equipo: ARM, maquina: ubuntu-24.04-arm }]
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck -s sh -S warning *.sh
+      - name: Quitar Docker, para probar que el instalador lo pone
+        run: |
+          sudo systemctl stop docker docker.socket containerd || true
+          sudo apt-get purge -y -qq '^docker-.*' '^moby-.*' 'containerd*' > /dev/null || true
+          sudo rm -rf /usr/bin/docker /usr/local/bin/docker* /usr/libexec/docker /usr/local/lib/docker /usr/lib/docker
+          hash -r; ! command -v docker
+      - name: Instalar
+        run: |
+          mkdir ~/brau-meister; git archive HEAD | tar x -C ~/brau-meister
+          sh ~/brau-meister/instalar.sh --si --solo-local
+      - run: node scripts/prueba-api.mjs http://localhost:8080
+      - name: Parar, arrancar y repetir la instalación
+        run: |
+          ~/brau-meister/stop.sh; ! curl -fs -m 5 http://localhost:8080/api/health
+          ~/brau-meister/start.sh; curl -fs http://localhost:8080/api/health
+          sh ~/brau-meister/instalar.sh --si; curl -fs http://localhost:8080/api/health

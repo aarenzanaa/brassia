@@ -19,7 +19,7 @@ const BLANCO = new THREE.Color('#fff3d6')
 
 /** Medalla esmaltada con el nombre, dibujada en alta y con el relieve de las letras */
 function useMedalla(nombre: string, abv: number | null, hex: string, enCurso = false) {
-  const [fuente, setFuente] = useState(false); useEffect(() => { let v = true; Promise.all(['800 90px "Figtree Variable"', '600 50px "Figtree Variable"'].map(f => document.fonts.load(f, nombre + '0123456789,%'))).catch(() => {}).then(() => { if (v) setFuente(true) }); return () => { v = false } }, [nombre])
+  const [fuente, setFuente] = useState(false); useEffect(() => { let v = true; Promise.all(['800 90px "IBM Plex Sans Variable"', '600 50px "IBM Plex Sans Variable"'].map(f => document.fonts.load(f, nombre + '0123456789,%'))).catch(() => {}).then(() => { if (v) setFuente(true) }); return () => { v = false } }, [nombre])
   const t = useMemo(() => {
     const S = ligero ? 512 : 768, K = S / 1024, pintar = (relieve: boolean) => {
       const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d')!; x.scale(K, K); x.translate(512, 512); const aro = (r: number, w: number, col: string) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke() }
@@ -31,9 +31,9 @@ function useMedalla(nombre: string, abv: number | null, hex: string, enCurso = f
       x.fillStyle = relieve ? '#fff' : '#14254d'; x.textAlign = 'center'; x.textBaseline = 'middle'
       const w = nombre.trim().split(/\s+/); let mejor = { s: 0, l: [nombre] }
       for (let n = 1; n <= Math.min(4, w.length); n++) { const l: string[] = Array(n).fill(''), total = w.join(' ').length / n; let i = 0; for (const p of w) { if (i < n - 1 && l[i] && l[i].length + p.length / 2 > total) i++; l[i] = (l[i] + ' ' + p).trim() } const ls = l.filter(Boolean)
-        for (let s = 230; s > mejor.s; s -= 4) { x.font = `800 ${s}px "Figtree Variable", system-ui, sans-serif`; const ok = ls.every((q, j) => { const y = 30 + (j - (ls.length - 1) / 2) * s * 0.98, far = Math.max(Math.abs(y - s * 0.38), Math.abs(y + s * 0.38)); return y - s * 0.4 > -165 && y + s * 0.4 < 232 && far < 380 && x.measureText(q).width / 2 < Math.sqrt(380 ** 2 - far ** 2) }); if (ok) { mejor = { s, l: ls }; break } } }
-      const s = mejor.s || 60; x.font = `800 ${s}px "Figtree Variable", system-ui, sans-serif`; mejor.l.forEach((q, j) => x.fillText(q, 0, 30 + (j - (mejor.l.length - 1) / 2) * s * 0.98, 700))
-      x.font = '700 74px "Figtree Variable", system-ui, sans-serif'; x.fillStyle = relieve ? '#ddd' : '#173a86'; if (enCurso) { x.font = '700 58px "Figtree Variable", system-ui, sans-serif'; x.fillText('en preparación', 0, 298) } else if (abv !== null) x.fillText(`${abv.toLocaleString('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} % vol.`, 0, 300)
+        for (let s = 230; s > mejor.s; s -= 4) { x.font = `800 ${s}px "IBM Plex Sans Variable", system-ui, sans-serif`; const ok = ls.every((q, j) => { const y = 30 + (j - (ls.length - 1) / 2) * s * 0.98, far = Math.max(Math.abs(y - s * 0.38), Math.abs(y + s * 0.38)); return y - s * 0.4 > -165 && y + s * 0.4 < 232 && far < 380 && x.measureText(q).width / 2 < Math.sqrt(380 ** 2 - far ** 2) }); if (ok) { mejor = { s, l: ls }; break } } }
+      const s = mejor.s || 60; x.font = `800 ${s}px "IBM Plex Sans Variable", system-ui, sans-serif`; mejor.l.forEach((q, j) => x.fillText(q, 0, 30 + (j - (mejor.l.length - 1) / 2) * s * 0.98, 700))
+      x.font = '700 74px "IBM Plex Sans Variable", system-ui, sans-serif'; x.fillStyle = relieve ? '#ddd' : '#173a86'; if (enCurso) { x.font = '700 58px "IBM Plex Sans Variable", system-ui, sans-serif'; x.fillText('en preparación', 0, 298) } else if (abv !== null) x.fillText(`${abv.toLocaleString('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} % vol.`, 0, 300)
       const r = new THREE.CanvasTexture(c); r.anisotropy = 8; if (!relieve) r.colorSpace = THREE.SRGBColorSpace; return r
     }; return [pintar(false), pintar(true)] as const
   }, [nombre, abv, hex, fuente, enCurso]); useEffect(() => () => t.forEach(x => x.dispose()), [t]); return t

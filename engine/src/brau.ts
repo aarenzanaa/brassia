@@ -159,7 +159,7 @@ export function toRecipe(d: Datos, r: Receta, equipment: Equipment, cat = catalo
   const guess = vols > 1 && vols < 5 ? vols : sugar && batchL ? clamp(co2Propio(d, n0(r.temperatura2) || 20) + sugar / (f.embotellado || batchL) / 4, 1.2, 4.5) : t ? (n0(t.carbonatacion_min) + n0(t.carbonatacion_max)) / 2 || 2.4 : 2.4
   return {
     name: r.nombre ?? 'Sin nombre', styleId: t ? 't' + t.id : 't1', batchL, grains, hops, yeast: { item: yeast, amount: Math.max(1, packs.reduce((s, i) => s + n0(i.cantidad), 0)), viability: 95 },
-    mill: { gap: 1.2 }, mash: { ratio: kg && water ? clamp(water / kg, 1, 10) : 3, sparge: washed ? 'lotes' : 'ninguno', grainTemp: 18, steps: steps.length ? steps : [{ temp: 67, min: 60 }] },
+    mill: { gap: equipment.gap ?? 1.2 }, mash: { ratio: kg && water ? clamp(water / kg, 1, 10) : 3, sparge: washed ? 'lotes' : 'ninguno', grainTemp: 18, steps: steps.length ? steps : [{ temp: 67, min: 60 }] },
     water: { id: 'madrid', name: 'Agua blanda, aproximada', ca: 12, mg: 3, na: 8, cl: 10, so4: 12, hco3: 40 }, salts: { gypsum: 0, cacl: 0, lactic: 0 }, boil: { min: boil, wpTemp: 80, wpMin: 0 },
     ferm: { ambient: 20, steps: [{ temp: 19, days: clamp(Math.round(f.dias) || 10, 1, 60) }], condTemp: 15, condDays: 2 }, pack: { method: 'botella', vols: Math.round(guess * 10) / 10, sugar: 'sacarosa', tempC: 6, weeks: 4 }, equipment, ibuMethod: 'brau'
   }
@@ -168,7 +168,7 @@ export function toRecipe(d: Datos, r: Receta, equipment: Equipment, cat = catalo
 /** Lo que cuestan agua, luz, limpieza y chapas en una elaboración normal: la mediana de las 10 últimas */
 export const gastosFijos = (d: Datos) => median([...d.recetas].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? '')).slice(0, 10).map(r => { const c = ficha(d, r).costes; return c.otros + c.agua + c.luz }).filter(x => x > 0))
 /* ---------- Aprender de las elaboraciones ---------- */
-export interface Aprendido extends Tuning { n: number; nAtt: number; porLevadura: Record<string, { att: number; n: number }>; error: { di: number; df: number; grado: number; n: number } | null }
+export interface Aprendido extends Tuning { n: number; nAtt: number; porLevadura: Record<string, { att: number; n: number }>; error: { di: number; df: number; grado: number; n: number; /** distancia que cubre 8 de cada 10 elaboraciones */ p80: { di: number; df: number; grado: number } } | null }
 interface Obs { id: number; fecha: string; yeast: string; eff: number; att: number | null; recipe: Recipe; di: number; df: number | null }
 /** Media robusta: la mediana, encogida hacia el valor de partida si hay pocos datos */
 const robust = (xs: number[], prior: number, k: number) => { if (!xs.length) return prior; return prior + (median(xs) - prior) * xs.length / (xs.length + k) }
@@ -194,5 +194,6 @@ export function aprender(d: Datos, equipment: Equipment): Aprendido {
   if (obs.length < 4) return { ...base, error: null }
   const e = obs.map(o => { const s = simulate(o.recipe, ajustePara({ ...learn(obs.filter(x => x !== o)), error: null }, o.yeast)); return { di: Math.abs(s.og * 1000 - o.di), df: o.df ? Math.abs(s.fg * 1000 - o.df) : null, grado: o.df ? Math.abs(gradoBrau(s.og * 1000, s.fg * 1000) - gradoBrau(o.di, o.df)) : null } })
   const mean = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }
-  return { ...base, error: { di: mean(e.map(x => x.di)), df: mean(e.map(x => x.df)), grado: mean(e.map(x => x.grado)), n: obs.length } }
+  const p80 = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x !== null).sort((a, b) => a - b); return v.length ? v[Math.min(v.length - 1, Math.ceil((v.length + 1) * 0.8) - 1)] : 0 }
+  return { ...base, error: { di: mean(e.map(x => x.di)), df: mean(e.map(x => x.df)), grado: mean(e.map(x => x.grado)), n: obs.length, p80: { di: p80(e.map(x => x.di)), df: p80(e.map(x => x.df)), grado: p80(e.map(x => x.grado)) } } }
 }

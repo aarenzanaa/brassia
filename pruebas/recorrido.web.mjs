@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+import { arrancar } from './servidor.mjs'
+let s, fallos
+test.beforeAll(async () => { s = await arrancar(8198) }); test.afterAll(() => s.parar())
+test.beforeEach(({ page }) => { fallos = []; page.on('pageerror', e => fallos.push(String(e))); page.on('console', m => m.type() === 'error' && fallos.push(m.text())) })
+test.afterEach(() => expect(fallos).toEqual([]))
+const ir = async (page, h) => { await page.goto(`${s.base}/#${h}`); await page.reload() }
+
+test('se estrena con el ejemplo', async ({ page }) => {
+  await ir(page, 'inicio'); const ya = await page.getByText('cervecería de ejemplo').count()
+  if (!ya) await page.getByRole('button', { name: /Con un ejemplo/ }).click()
+  await expect(page.getByRole('heading', { name: 'Tu cervecería' })).toBeVisible(); await expect(page.getByText('fermentando').first()).toBeVisible()
+})
+test('todas las pantallas caben a lo ancho', async ({ page }) => {
+  for (const h of ['inicio', 'hacer', 'disenar', 'hoy', 'probar', 'grifo', 'cervezas', 'almacen', 'calculadoras', 'equipo', 'copias', 'tablas', 'mas']) { await ir(page, h); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForTimeout(400); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0) }
+})
+test('de la receta a medida al día de elaboración y a la fermentación', async ({ page }) => {
+  await ir(page, 'disenar'); await page.getByLabel('Estilo').selectOption({ label: 'American IPA' }); await page.locator('.opcion').first().getByRole('button', { name: 'Usar esta receta' }).click(); await expect(page.locator('.title input')).toHaveValue(/American IPA/)
+  await page.evaluate(() => { location.hash = 'hoy' }); await page.clock.install(); await page.getByRole('button', { name: 'Empezar ahora' }).click()
+  const h = page.locator('.ahora h2'), sigue = async () => { await page.locator('.ahora .nextprev .blue').click(); await page.clock.runFor(600) }
+  await expect(h).toHaveText(/muele/); await sigue(); await sigue(); await expect(h).toHaveText(/Macera/); await page.getByRole('button', { name: 'Empezar la cuenta' }).click(); await page.clock.runFor(61 * 60000); await expect(page.locator('.reloj')).toHaveClass(/fin/)
+  await sigue(); const m = page.locator('.medir input'); await m.nth(0).fill('24'); await m.nth(1).fill('1030'); await page.clock.runFor(500); await expect(page.locator('.consejo')).toContainText('Vas corto')
+  await sigue(); await sigue(); await expect(h).toHaveText(/Hierve/); await page.getByRole('button', { name: 'Empezar la cuenta' }).click(); await page.clock.runFor(55 * 60000); expect(await page.locator('.toques .toca').count()).toBeGreaterThan(0)
+  await page.locator('.toques button').first().click(); await expect(page.locator('.toques .ya')).toHaveCount(1); await page.evaluate(() => { location.hash = 'almacen' }); await page.clock.runFor(600); await expect(page.locator('.pastilla')).toBeVisible(); await page.locator('.pastilla').click(); await page.clock.runFor(600)
+  await sigue(); await page.locator('.medir input').nth(1).fill('1058'); await sigue(); await page.getByRole('button', { name: 'Terminar y apuntarla' }).click(); await page.clock.runFor(1500)
+  await expect(page.getByText(/Fermentando: día/)).toBeVisible(); await page.locator('.lectura input').first().fill('1050'); await page.getByRole('button', { name: 'Apuntar lectura' }).click(); await page.clock.runFor(800); await expect(page.getByText('1 lectura')).toBeVisible()
+})
+test('se cata una cerveza y la receta cambia', async ({ page }) => {
+  await ir(page, 'cervezas'); await page.getByRole('button', { name: /Tripel de domingo/ }).first().click(); await page.getByRole('button', { name: '4 de 5' }).click(); await page.getByRole('group', { name: 'Amargor' }).getByRole('button', { name: 'Sobra' }).click(); await page.getByRole('button', { name: 'Guardar cata' }).click(); await page.getByRole('button', { name: 'Repetirla con estos cambios' }).click(); await expect(page.getByRole('status').filter({ hasText: 'menos amargor' })).toBeVisible()
+})

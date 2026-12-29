@@ -28,6 +28,8 @@ export interface Equipment {
   fermenterL: number; tempControl: boolean
   altitude: number
   /** Rendimiento base de extracción del equipo, 0-1 */ efficiency: number
+  /** Separación habitual de los rodillos, mm */ gap?: number
+  /** Qué medidas ha confirmado el usuario; el resto son supuestas */ medidos?: string[]
 }
 export interface GrainLine { item: Fermentable; kg: number }
 export type HopUse = 'primer-mosto' | 'hervido' | 'whirlpool' | 'dry-hop'

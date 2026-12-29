@@ -13,9 +13,12 @@
     "dev:api": "npm run dev -w api",
     "dev:web": "npm run dev -w web",
     "build": "npm run build -w api && npm run build -w web",
-    "listo": "npm run build && node scripts/listo.mjs"
+    "listo": "npm run build && node scripts/listo.mjs",
+    "test:api": "node --test api/test/*.test.mjs",
+    "test:web": "playwright test -c pruebas/playwright.config.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
@@ -27,5 +30,6 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "MIT"
 }

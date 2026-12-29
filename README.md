@@ -1,8 +1,24 @@
 # Brau meister
 
-Una web para hacer cerveza en casa: apunta tus elaboraciones, controla el almacén, calcula cómo va a salir la cerveza y la sirve de un grifo en 3D. Funciona en tu propio ordenador. Tus datos no salen de él.
+Una web para hacer cerveza en casa. Funciona en tu propio ordenador y tus datos no salen de él.
+
+![Página de inicio](docs/inicio.webp)
+
+- **Antes:** calcula cómo saldrá una receta, con su margen de error, o te propone una a medida con lo que tienes en el almacén.
+- **El día de elaboración:** te guía paso a paso, con cronómetros y avisos para cada lúpulo. Si te desvías, te dice cómo corregirlo.
+- **Después:** sigue la fermentación, te dice cuándo embotellar, guarda tus catas y cambia la receta según lo que opinéis.
+- **Siempre:** almacén, costes, calculadoras y tu cerveza servida de un grifo en 3D.
+
+La primera vez puedes empezar de cero, con tus datos o con una cervecería de ejemplo para probarlo todo.
+
+<details>
+<summary><b>Más capturas</b></summary>
+
+![Cronómetro del hervido, con los avisos de cada lúpulo](docs/dia.webp)
 
 ![El grifo de la taberna, con los mandos de temperatura y gas](docs/grifo.webp)
+
+</details>
 
 No hace falta saber programar. Solo hay que copiar y pegar unas líneas.
 
@@ -340,6 +356,12 @@ El motor aprende de las densidades que mides. Al predecir elaboraciones reales s
 
 ### Desarrollo
 
-`npm ci`, `npm test`, `npm run typecheck`, `npm run build`. Tras cambiar el código, `./instalar.sh` reconstruye los contenedores.
+`npm ci`, `npm run typecheck`, `npm test` (cálculo), `npm run listo` y después `npm run test:api` y `npm run test:web` (esta última necesita `npx playwright install chromium`). En cada cambio, GitHub pasa todas y además instala la aplicación desde cero en equipos Intel/AMD y ARM.
+
+Tras cambiar el código, `./instalar.sh` reconstruye los contenedores.
+
+### Licencia
+
+[MIT](LICENSE): puedes usarlo, cambiarlo y compartirlo, sin garantía.
 
 </details>
