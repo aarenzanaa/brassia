@@ -4,7 +4,7 @@ import { Cifra, fichas } from './graficos'
 import type { Mov } from './tres/Taberna'
 import type { Canilla } from './tres/Tirador'
 import { set, useAprendido, useResult, useStore } from './store'
-import { Back, day, dur, fmt, palabraAlcohol, palabraAmargor, palabraColor, Pick, Slider } from './ui'
+import { Back, day, dur, fmt, palabraAlcohol, palabraAmargor, palabraColor, Mas, Pick, Slider } from './ui'
 const Tirador = lazy(() => import('./tres/Tirador'))
 const gas = (v: number) => v < 1.9 ? 'poco gas' : v < 2.6 ? 'gas normal' : v < 3.2 ? 'mucho gas' : 'muchísimo gas'
 /** Lo medido manda; lo que no se midió sale de la simulación de esa misma receta */
@@ -44,6 +44,6 @@ export default function Grifo() {
       <div className="panel"><div className="cuerpo"><h2>Cómo la sirves</h2><fieldset className="seg"><legend>El vaso</legend>{([['inclinado', 'Inclinado'], ['recto', 'Recto']] as const).map(([k, t]) => <button type="button" key={k} aria-pressed={modo === k} onClick={() => setModo(k)}>{t}</button>)}</fieldset>
           <Slider label="Temperatura" value={temp} min={1} max={20} unit="°C" onChange={setTemp} /><Slider label="Gas" value={vols} min={1} max={4.5} step={0.1} d={1} unit="vol" onChange={setVols} />{Math.abs(vols - b.c.vols) > 0.05 && <button type="button" className="ghost" onClick={() => setVols(b.c.vols)}>Volver al gas de esta cerveza, {fmt(b.c.vols, 1)}</button>}
           <div className="cifras dos"><Cifra k="Tarda en llenarse" v={fmt(fin.segundos, 0)} u="s" sub="un vaso de medio litro" /><Cifra k="Espuma al servir" v={fmt(cm(fin.e.foam), 1)} u="cm" sub={cm(fin.e.foam) > 4 ? 'demasiada: enfría o inclina' : cm(fin.e.foam) < 1 ? 'poca: prueba con el vaso recto' : 'en su punto'} /><Cifra k="Aguanta" v={q.aguanta < 90 ? fmt(q.aguanta, 0) : fmt(q.aguanta / 60, 1)} u={q.aguanta < 90 ? 's' : 'min'} sub="hasta quedar en la mitad" /><Cifra k="Presión de barril" v={fmt(q.presion, 1)} u="bar" sub={`para ese gas a ${fmt(temp, 0)} °C`} /></div>
-          <h2>Qué hace cada parámetro</h2><dl className="efectos">{filas.map(([k, v, t]) => <div key={k}><dt>{k}</dt><dd><b>{v}</b><span>{t}</span></dd></div>)}</dl>
+          <Mas title="Por qué se comporta así"><dl className="efectos">{filas.map(([k, v, t]) => <div key={k}><dt>{k}</dt><dd><b>{v}</b><span>{t}</span></dd></div>)}</dl></Mas>
           <p className="note">{b.medido ? 'Alcohol y densidades son los que mediste.' : 'Alcohol y densidades son los previstos.'} Color, turbidez y espuma se calculan con tus ingredientes{b.deAzucar ? ', y el gas con el azúcar que pusiste al embotellar' : ''}. El comportamiento al servir es una estimación.</p></div></div></div></main>
 }

@@ -14,6 +14,8 @@ La primera vez puedes empezar de cero, con tus datos o con una cervecería de ej
 <details>
 <summary><b>Más capturas</b></summary>
 
+![Una receta, con todas sus partes en una sola pantalla](docs/receta.webp)
+
 ![Cronómetro del hervido, con los avisos de cada lúpulo](docs/dia.webp)
 
 ![El grifo de la taberna, con los mandos de temperatura y gas](docs/grifo.webp)
@@ -299,7 +301,7 @@ Igual en todos los sistemas, desde la propia web.
 <details>
 <summary><b>Guardar una copia</b></summary>
 
-1. Entra en **Copias e importar**. En el móvil está dentro de **Más**.
+1. Entra en **Copias e importar**. Está dentro de **Más**.
 2. Pulsa **Descargar una copia de todo**.
 3. Guarda el archivo en otro sitio: un USB, la nube o tu correo.
 

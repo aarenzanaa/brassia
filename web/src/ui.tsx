@@ -54,7 +54,7 @@ export const Fact = ({ k, v }: { k: string; v: ReactNode }) => <div className="f
 
 /** Lo menos habitual queda plegado */
 export const Mas = ({ title = 'Más ajustes', children, open }: { title?: string; children: ReactNode; open?: boolean }) => <details className="mas" open={open}><summary>{title}</summary><div>{children}</div></details>
-export const Back = ({ to, children }: { to: string; children: ReactNode }) => <a className={'back' + (to === 'mas' ? ' solo-movil' : '')} href={'#' + to}><span aria-hidden="true">‹</span> {children}</a>
+export const Back = ({ to, children }: { to: string; children: ReactNode }) => <a className="back" href={'#' + to}><span aria-hidden="true">‹</span> {children}</a>
 export const palabraAlcohol = (x: number) => x < 1 ? 'casi sin alcohol' : x < 4 ? 'ligera' : x < 5.5 ? 'normal' : x < 7 ? 'fuerte' : 'muy fuerte'
-export const palabraAmargor = (x: number) => x < 15 ? 'nada amarga' : x < 30 ? 'poco amarga' : x < 50 ? 'amarga' : x < 80 ? 'muy amarga' : 'extrema'
+export const palabraAmargor = (x: number) => x < 15 ? 'nada amarga' : x < 30 ? 'poco amarga' : x < 50 ? 'amarga' : x < 80 ? 'muy amarga' : 'amarguísima'
 export const palabraColor = (e: number) => e < 6 ? 'pajiza' : e < 10 ? 'dorada clara' : e < 16 ? 'dorada' : e < 26 ? 'ámbar' : e < 40 ? 'cobriza' : e < 60 ? 'marrón' : 'negra'

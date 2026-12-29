@@ -2,13 +2,13 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { aprender, ajustePara, catalogo, equipoDe, existencias, gastosFijos, NO_TUNING, simulate, toRecipe, toStyle, WATERS, type Aprendido, type ClaveMedida, type Datos, type Equipment, type Recipe, type Stage, type TableName, type Tuning } from '../../engine/src/index'
 
-export type View = 'hoy' | 'disenar' | 'grifo' | 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
-export const STAGES: { id: Stage; tab: string; title: string; text: string }[] = [
-  { id: 'molienda', tab: 'Grano', title: '¿Cuánta y con qué malta?', text: 'Elige los litros y las maltas. Es lo que da el alcohol y el color.' },
-  { id: 'macerado', tab: 'Macerado', title: 'El agua y el grano', text: 'Más caliente, más cuerpo. Más fresco, más alcohol.' },
-  { id: 'hervido', tab: 'Hervido', title: 'Hervir con el lúpulo', text: 'El lúpulo que entra pronto amarga; el que entra al final da aroma.' },
-  { id: 'fermentacion', tab: 'Fermentar', title: 'La levadura trabaja', text: 'Convierte el azúcar en alcohol. Aquí mandan la temperatura y los días.' },
-  { id: 'vaso', tab: 'Embotellar', title: 'Embotellar', text: 'Decide cuánto gas quieres.' }]
+export type View = 'elegir' | 'hoy' | 'disenar' | 'grifo' | 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
+export const STAGES: { id: Stage; tab: string; text: string }[] = [
+  { id: 'molienda', tab: 'Maltas', text: 'Dan el alcohol y el color.' },
+  { id: 'macerado', tab: 'Macerado', text: 'Más caliente, más cuerpo. Más fresco, más alcohol.' },
+  { id: 'hervido', tab: 'Hervido y lúpulos', text: 'El lúpulo que entra pronto amarga; el que entra al final da aroma.' },
+  { id: 'fermentacion', tab: 'Fermentación', text: 'La levadura convierte el azúcar en alcohol.' },
+  { id: 'vaso', tab: 'Embotellado', text: 'Decide cuánto gas quieres.' }]
 export interface Simulacion { id: string; data: Recipe }
 export interface Importacion { nombre: string; fecha: string; report: { tabla: string; origen: string; leidas: number; importadas: number; huerfanas: number }[] }
 /** Un día de elaboración en marcha. Las horas van en milisegundos */
@@ -19,7 +19,7 @@ interface State {
   view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; tira: number | null; fin: boolean; sucio: boolean; jornada: Jornada | null; ejemplo: boolean
 }
 const KEY = 'brassia-borrador-2'
-export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: false, sucio: false, tira: null, stage: 0, cam: 0, p: null, playing: false, toast: '', brew: null } as unknown as State))
+export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: true, sucio: false, tira: null, stage: 0, cam: 4, p: null, playing: false, toast: '', brew: null } as unknown as State))
 export const { getState: get, setState: set } = useStore
 
 /* ---------- Servidor ---------- */
@@ -71,7 +71,7 @@ export const undo = () => { const s = get(), r = s.past.at(-1); last = 0; if (r)
 export const redo = () => { const s = get(), r = s.future[0]; last = 0; if (r) set({ recipe: r, future: s.future.slice(1), past: [...s.past, s.recipe] }) }
 let toastTimer = 0
 export const say = (toast: string, long = false) => { set({ toast }); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: '' }), long ? 7000 : 3200) }
-const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false, stage: 0, cam: 0, fin: false }) }
+const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false, stage: 0, cam: 4, fin: true }) }
 export function openRecipe(id: string) {
   const s = get()
   if (id[0] === 'r') { const r = s.datos.recetas.find(x => 'r' + x.id === id); if (r) abrir(toRecipe(s.datos, r, s.equipo), id) } else { const x = s.simulaciones.find(q => q.id === id); if (x) abrir(x.data, id) }
@@ -81,14 +81,14 @@ export const abrirSuelta = (r: Recipe) => { abrir(r, ''); set({ saved: null }) }
 export function nueva() {
   const { datos, equipo } = get(), c = catalogo(datos), base = toRecipe(datos, { id: -1, nombre: 'Receta nueva', litros_despues: 20 } as Datos['recetas'][number], equipo, c)
   const malt = c.fermentables.find(f => f.group === 'base'), styleId = datos.tipos_cerveza[0] ? 't' + datos.tipos_cerveza[0].id : 't1'
-  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], hops: c.hops[0] ? [{ item: c.hops[0], g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: null })
+  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], hops: c.hops[0] ? [{ item: c.hops[0], g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: null, fin: false, cam: 0 })
 }
 /** Las elaboraciones no se tocan: al guardar un cambio sobre una se crea una simulación aparte */
 export const saveRecipe = () => intentar(async () => {
   const s = get(), own = s.simulaciones.some(x => x.id === s.recipeId), out = await api<Simulacion>(own ? 'simulaciones/' + s.recipeId : 'simulaciones', own ? 'PUT' : 'POST', s.recipe)
   set({ simulaciones: own ? s.simulaciones.map(x => x.id === out.id ? out : x) : [out, ...s.simulaciones], recipeId: out.id, saved: s.recipe })
-}, 'Simulación guardada')
-export const deleteSim = () => intentar(async () => { const s = get(); await api('simulaciones/' + s.recipeId, 'DELETE'); set({ simulaciones: s.simulaciones.filter(x => x.id !== s.recipeId) }); abrirPrimera() }, 'Simulación borrada')
+}, 'Receta guardada')
+export const deleteSim = () => intentar(async () => { const s = get(); await api('simulaciones/' + s.recipeId, 'DELETE'); set({ simulaciones: s.simulaciones.filter(x => x.id !== s.recipeId) }); abrirPrimera() }, 'Receta borrada')
 export const saveEquipo = (e: Equipment) => intentar(async () => { await api('equipos/' + e.id, 'PUT', e); set({ equipo: e }); edit(r => ({ ...r, equipment: e })) }, 'Equipo guardado y puesto en la receta abierta')
 export const goStage = (i: number, cam = true) => { const s = get(); set({ stage: i, fin: false, playing: false, ...(cam ? { cam: i } : {}), ...(s.p !== null ? { p: i + 0.5 } : {}) }) }
 

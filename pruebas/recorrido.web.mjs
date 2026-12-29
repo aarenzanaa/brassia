@@ -10,13 +10,15 @@ test('se estrena con el ejemplo', async ({ page }) => {
   await ir(page, 'inicio'); const ya = await page.getByText('cervecería de ejemplo').count()
   if (!ya) await page.getByRole('button', { name: /Con un ejemplo/ }).click()
   await expect(page.getByRole('heading', { name: 'Tu cervecería' })).toBeVisible(); await expect(page.getByText('fermentando').first()).toBeVisible()
+  await page.getByRole('button', { name: /Hacer cerveza/ }).click(); await page.getByRole('button', { name: /Citra a secas/ }).click(); await expect(page.locator('.title input')).toHaveValue('Citra a secas')
+  await page.getByRole('button', { name: /^Maltas/ }).click(); await page.getByLabel('Kilos', { exact: true }).first().fill('5'); await expect(page.getByRole('button', { name: 'Guardar receta' })).toBeVisible(); await page.getByRole('button', { name: 'Cómo saldrá' }).click(); await expect(page.getByText('Se parece sobre todo')).toBeVisible()
 })
 test('todas las pantallas caben a lo ancho', async ({ page }) => {
-  for (const h of ['inicio', 'hacer', 'disenar', 'hoy', 'probar', 'grifo', 'cervezas', 'almacen', 'calculadoras', 'equipo', 'copias', 'tablas', 'mas']) { await ir(page, h); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForTimeout(400); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0) }
+  for (const h of ['inicio', 'elegir', 'hacer', 'disenar', 'probar', 'grifo', 'cervezas', 'almacen', 'calculadoras', 'equipo', 'copias', 'tablas', 'mas']) { await ir(page, h); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForTimeout(400); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0) }
 })
 test('de la receta a medida al día de elaboración y a la fermentación', async ({ page }) => {
   await ir(page, 'disenar'); await page.getByLabel('Estilo').selectOption({ label: 'American IPA' }); await page.locator('.opcion').first().getByRole('button', { name: 'Usar esta receta' }).click(); await expect(page.locator('.title input')).toHaveValue(/American IPA/)
-  await page.evaluate(() => { location.hash = 'hoy' }); await page.clock.install(); await page.getByRole('button', { name: 'Empezar ahora' }).click()
+  await page.clock.install(); await page.getByRole('button', { name: 'Empezar a elaborar' }).click()
   const h = page.locator('.ahora h2'), sigue = async () => { await page.locator('.ahora .nextprev .blue').click(); await page.clock.runFor(600) }
   await expect(h).toHaveText(/muele/); await sigue(); await sigue(); await expect(h).toHaveText(/Macera/); await page.getByRole('button', { name: 'Empezar la cuenta' }).click(); await page.clock.runFor(61 * 60000); await expect(page.locator('.reloj')).toHaveClass(/fin/)
   await sigue(); const m = page.locator('.medir input'); await m.nth(0).fill('24'); await m.nth(1).fill('1030'); await page.clock.runFor(500); await expect(page.locator('.consejo')).toContainText('Vas corto')
