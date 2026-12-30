@@ -1,3 +1,4 @@
+import { luzPara } from './color'
 import { useFrame } from '@react-three/fiber'
 import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -28,7 +29,7 @@ export function Copa({ q, modo, estado, haze, barra, receta }: Contexto & {
   const M = mats(), hex = q.hex, u = useMemo<U>(crearU, [])
   const m = useMemo(() => { const gota = liquido(hex, 0.08, haze); gota.attenuationDistance = 0.4; gota.emissiveIntensity = 0.08; gota.envMapIntensity = 1.4; const pompa = M.espuma.clone(); pompa.color.set('#fbf1dc'); pompa.roughness = 0.3; pompa.envMapIntensity = 0.7; return { pompa, cerveza: matCerveza(hex, haze, u), espuma: matEspuma(u), techo: matTecho(u), chorro: matChorro(hex, haze, u), lamina: matLamina(hex, haze, u), encaje: matEncaje(u), vaso: matVaso(u), canto: matCanto(u), fondo: vidrio(), interior: matInterior(u), sombra: M.sombra.clone(), gota, sup: matSuperficie(hex, u) } }, [hex, haze, u, M])
   useEffect(() => () => Object.values(m).forEach(x => x.dispose()), [m])
-  useMemo(() => { const c = new THREE.Color(hex), l = c.getHSL({ h: 0, s: 0, l: 0 }).l; u.uCol.value.copy(c); u.uCre.value.set('#fbf1dc').lerp(new THREE.Color('#c79a63'), clamp((0.30 - l) * 4.2, 0, 1)); u.uHaze.value = haze }, [hex, haze, u])
+  useMemo(() => { const c = new THREE.Color(hex), l = c.getHSL({ h: 0, s: 0, l: 0 }).l; u.uCol.value.copy(c); u.uLuz.value.set(...luzPara(hex)); u.uCre.value.set('#fbf1dc').lerp(new THREE.Color('#c79a63'), clamp((0.30 - l) * 4.2, 0, 1)); u.uHaze.value = haze }, [hex, haze, u])
   u.uSubida.value = q.subida; u.uGas.value = q.burbujas; m.pompa.color.copy(u.uCre.value); u.uEnc.value = q.encaje
   const g = useGeo(() => ({ ...cristal(), chorro: new THREE.CylinderGeometry(1, 1, 1, ligero ? 14 : 24, ligero ? 48 : 110, true), techo: disco() }), [])
   const sombra = useRef<THREE.Mesh>(null)

@@ -83,3 +83,10 @@ test('desde la receta se sirve al instante con movimiento reducido y se puede ca
   await expect(cerveza).toHaveText('0 cl')
   await expect(boton('Tirar la cerveza')).toBeVisible()
 })
+test('el menú lateral se recoge y se recuerda', async ({ page, isMobile }) => {
+  await ir(page, 'inicio'); const b = page.getByRole('button', { name: /el menú$/ })
+  if (isMobile) return expect(b).toBeHidden()
+  const ancho = () => page.locator('aside').evaluate(e => e.getBoundingClientRect().width), antes = await ancho()
+  await b.click(); await expect.poll(ancho).toBeLessThan(100); await page.reload(); await expect.poll(ancho).toBeLessThan(100); await page.getByRole('link', { name: 'Almacén' }).first().click(); await expect(page.getByRole('heading', { name: 'Almacén', exact: true })).toBeVisible()
+  await b.click(); await expect.poll(ancho).toBe(antes)
+})

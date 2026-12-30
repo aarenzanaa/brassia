@@ -6,26 +6,24 @@ import { levels } from '../levels'
 import { arco, cebada, conHueco, flor, marco, panel, remaches, rnd, torno, tornillos, tubo } from './formas'
 import { ligero } from './calidad'
 import { still } from './Lienzo'
+import { luzPara } from './color'
 import { liquido, mats } from './materiales'
 import * as T from './texturas'
 export const clamp = THREE.MathUtils.clamp
 export type Live = React.MutableRefObject<ReturnType<typeof levels>>
 type Mat = THREE.Material
 export function useGeo<X extends Record<string, THREE.BufferGeometry>>(f: () => X, deps: unknown[]) { const g = useMemo(f, deps); useEffect(() => () => Object.values(g).forEach(x => x.dispose()), [g]); return g }
-export const useLiquido = (hex: string, grosor: number, turbio: number) => { const m = useMemo(() => {
-  const medio = liquido(hex, grosor, turbio)
-  medio.attenuationDistance = grosor * 0.39
+/** Mosto o cerveza dentro de un equipo. La mayor parte de su luz es propia, calculada para verse del color de la ficha;
+ * el resto llega de detrás, para que se sigan viendo el grano y las burbujas */
+export const useLiquido = (hex: string, grosor: number, turbio: number, propia: number) => { const m = useMemo(() => {
+  const medio = liquido(hex, grosor, turbio), [r, g, b] = luzPara(hex)
+  medio.attenuationDistance = grosor * 0.75
   medio.roughness = 0.13 + turbio * 0.021
   medio.envMapIntensity = 0.19
-  if (ligero) {
-    // En móvil no hay refracción. Atenuar el mosto a través del visor
-    // y dejar visibles el grano y las burbujas que se mueven detrás.
-    medio.color.multiply(new THREE.Color('#886b2f'))
-    medio.emissiveIntensity = .018
-    medio.opacity = .83
-  } else medio.color.set('#c4a577')
+  medio.emissive.setRGB(r, g, b, THREE.LinearSRGBColorSpace); medio.emissiveIntensity = ligero ? 0.95 : propia
+  if (ligero) { medio.color.set('#000000'); medio.opacity = 0.86 }
   return medio
-}, [hex, grosor, turbio]); useEffect(() => () => m.dispose(), [m]); return m }
+}, [hex, grosor, turbio, propia]); useEffect(() => () => m.dispose(), [m]); return m }
 /** Pieza opaca: da y recibe sombra */
 const FIJO = { fijo: true }, MUEVE = { mueve: true }
 export const Z = ({ g, m, ...p }: { g: THREE.BufferGeometry; m: Mat } & Omit<ThreeElements['mesh'], 'geometry' | 'material'>) => <mesh geometry={g} material={m} castShadow receiveShadow userData={FIJO} {...p} />
@@ -150,7 +148,7 @@ export function Mill({ r, live }: { r: Recipe; live: Live }) {
 }
 
 export function MashTun({ r, s, live, color }: { r: Recipe; s: Result; live: Live; color: string }) {
-  const M = mats(), k = clamp((r.equipment.mashTunL / 35) ** 0.2, 0.75, 1.5), R = 0.98 * k, h = 1.75 * k, pala = useRef<THREE.Group>(null), cama = useRef<THREE.Group>(null), bed = Math.min(0.75, s.mash.grainKg * 1.35 / Math.max(1, s.mash.volume)), m = useLiquido(color, R * 0.9, 2.5), level = () => Math.min(1, live.current.mash), sup = () => 0.06 + level() * (h - 0.1)
+  const M = mats(), k = clamp((r.equipment.mashTunL / 35) ** 0.2, 0.75, 1.5), R = 0.98 * k, h = 1.75 * k, pala = useRef<THREE.Group>(null), cama = useRef<THREE.Group>(null), bed = Math.min(0.75, s.mash.grainKg * 1.35 / Math.max(1, s.mash.volume)), m = useLiquido(color, R * 0.9, 2.5, 0.72), level = () => Math.min(1, live.current.mash), sup = () => 0.06 + level() * (h - 0.1)
   const g = useGeo(() => ({ aspa: tubo([[-R * 0.74, -0.1, 0], [-R * 0.74, 0.12, 0], [R * 0.74, 0.12, 0], [R * 0.74, -0.1, 0]], 0.028, 0.08), motor: torno([[0, 0], [0.2, 0], [0.21, 0.02], [0.21, 0.3], [0.19, 0.34], [0, 0.35]], 48, false) }), [R])
   const suelto = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d2a765', roughness: 0.55 }), [])
   useFrame((_, dt) => { if (pala.current && !still) pala.current.rotation.y += dt * (live.current.mash > 0.05 ? 0.9 : 0); if (cama.current) { const y = level() * (h - 0.1) * bed; cama.current.visible = y > 0.01; cama.current.scale.y = Math.max(0.001, y) } })
@@ -171,7 +169,7 @@ export function MashTun({ r, s, live, color }: { r: Recipe; s: Result; live: Liv
 }
 
 export function Kettle({ r, s, live }: { r: Recipe; s: Result; live: Live }) {
-  const M = mats(), k = clamp((r.equipment.kettleL / 38) ** 0.2, 0.75, 1.5), R = 1.02 * k, h = 1.85 * k, grams = r.hops.filter(x => x.use !== 'dry-hop').reduce((a, x) => a + x.g, 0), m = useLiquido(s.hex, R * 0.75, 1.5), level = () => Math.min(1, live.current.kettle), sup = () => 0.06 + level() * (h - 0.1), on = () => level() > 0.05 ? 1 : 0
+  const M = mats(), k = clamp((r.equipment.kettleL / 38) ** 0.2, 0.75, 1.5), R = 1.02 * k, h = 1.85 * k, grams = r.hops.filter(x => x.use !== 'dry-hop').reduce((a, x) => a + x.g, 0), m = useLiquido(s.hex, R * 0.75, 1.5, 0.62), level = () => Math.min(1, live.current.kettle), sup = () => 0.06 + level() * (h - 0.1), on = () => level() > 0.05 ? 1 : 0
   const g = useGeo(() => ({ cupula: torno([[R * 1.03, 0], [R * 1.01, 0.09], [R * 0.9, R * 0.42], [R * 0.6, R * 0.76], [R * 0.3, R * 0.98], [R * 0.185, R * 1.2], [R * 0.155, R * 1.5], [R * 0.15, R * 1.85]]), rem: remaches(R * 1.045, 0.035, 44), cuello: torno([[R * 0.15, 0], [R * 0.2, 0.02], [R * 0.2, 0.06], [R * 0.15, 0.08]], 48, false), boca: torno([[R * 0.148, 0], [R * 0.19, 0.03], [R * 0.2, 0.05], [R * 0.14, 0.04]], 48, false), trampa: torno([[0.24, 0], [0.235, 0.015], [0.2, 0.045], [0.12, 0.066], [0, 0.07]], 48) }), [R])
   return <group>
     <Cuba R={R} h={h} mat={M.cobre} dentro={M.aceroDentro} aro={M.laton} />
@@ -193,7 +191,7 @@ export function Kettle({ r, s, live }: { r: Recipe; s: Result; live: Live }) {
 }
 
 export function Fermenter({ r, s, live }: { r: Recipe; s: Result; live: Live }) {
-  const M = mats(), k = clamp((r.equipment.fermenterL / 30) ** 0.2, 0.75, 1.5), R = 0.74 * k, h = 1.55 * k, y = 1.12 * k, foam = useRef<THREE.Mesh>(null), lock = useRef<THREE.Mesh>(null), m = useLiquido(s.hex, R * 1.1, s.sensory.haze + 1), level = () => Math.min(1, live.current.ferm), sup = () => 0.06 + level() * (h - 0.1)
+  const M = mats(), k = clamp((r.equipment.fermenterL / 30) ** 0.2, 0.75, 1.5), R = 0.74 * k, h = 1.55 * k, y = 1.12 * k, foam = useRef<THREE.Mesh>(null), lock = useRef<THREE.Mesh>(null), m = useLiquido(s.hex, R * 1.1, s.sensory.haze + 1, 0.5), level = () => Math.min(1, live.current.ferm), sup = () => 0.06 + level() * (h - 0.1)
   const g = useGeo(() => ({ cono: torno([[0.075, -0.68 * k], [0.08, -0.64 * k], [R * 0.965, -0.03], [R, 0.02]], 96, false), tapa: torno([[R * 1.0, 0], [R * 0.985, 0.05], [R * 0.86, 0.17 * k], [R * 0.55, 0.27 * k], [R * 0.22, 0.31 * k], [0.11, 0.32 * k], [0, 0.32 * k]]), abraz: torno([[0.1, 0], [0.155, 0.012], [0.16, 0.03], [0.155, 0.048], [0.1, 0.06]], 48, false), airlock: torno([[0.03, 0], [0.032, 0.1], [0.115, 0.14], [0.12, 0.17], [0.12, 0.36], [0.115, 0.37]], 40, false), agua: torno([[0, 0.15], [0.11, 0.15], [0.112, 0.17], [0.112, 0.255], [0, 0.255]], 32, false), salida: tubo([[0, -0.68 * k, 0], [0, -0.86 * k, 0], [0, -0.86 * k, 0.42]], 0.055, 0.12) }), [R, h, k])
   const agua = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#9cc9ee', transparent: true, opacity: 0.55, roughness: 0.05 }), []), kr = useMemo(() => { const x = M.espuma.clone(); x.color.set('#dcc494'); return x }, [M])
   useFrame(({ clock }) => { const a = clamp(live.current.activity, 0, 1); if (foam.current) { foam.current.visible = live.current.ferm > 0.03; const f = 0.03 + a * 0.26; foam.current.scale.set(R * 0.955, f, R * 0.955); foam.current.position.y = y + sup() + f / 2 } if (lock.current && !still) lock.current.position.y = 0.24 + Math.abs(Math.sin(clock.elapsedTime * (1 + a * 5))) * 0.05 * Math.min(1, a * 3) })

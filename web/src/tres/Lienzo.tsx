@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import luz from '../assets/luz-taller.exr?url'
 import { ligero } from './calidad'
+import { EXPOSICION } from './color'
 import { mats } from './materiales'
 import { cargarTexturas } from './texturas'
 export const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -72,7 +73,7 @@ export function Lienzo({ poster, sombras = false, children, onVisto }: { poster?
   const box = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(true), [listo, setListo] = useState(false), [visto, setVisto] = useState(false), [dpr, setDpr] = useState(() => Math.min(ligero ? 1.5 : 2, devicePixelRatio))
   useEffect(() => { const o = new IntersectionObserver(e => setSeen(e[0].isIntersecting)); if (box.current) o.observe(box.current); return () => o.disconnect() }, [])
   const anda = listo && seen
-  return <><div ref={box} className="canvas"><Guard><Canvas shadows="percentage" frameloop={!anda ? 'never' : still || ligero ? 'demand' : 'always'} dpr={dpr} camera={{ fov: 34, position: [0, 2.6, 16], near: 0.1, far: 60 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.86, powerPreference: 'high-performance' }} onCreated={({ gl }) => { gl.localClippingEnabled = true; gl.transmissionResolutionScale = ligero ? 0.6 : 0.85; gl.domElement.style.touchAction = 'pan-y' }}>
+  return <><div ref={box} className="canvas"><Guard><Canvas shadows="percentage" frameloop={!anda ? 'never' : still || ligero ? 'demand' : 'always'} dpr={dpr} camera={{ fov: 34, position: [0, 2.6, 16], near: 0.1, far: 60 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: EXPOSICION, powerPreference: 'high-performance' }} onCreated={({ gl }) => { gl.localClippingEnabled = true; gl.transmissionResolutionScale = ligero ? 0.6 : 0.85; gl.domElement.style.touchAction = 'pan-y' }}>
     {!still && <PerformanceMonitor bounds={() => ligero ? [18, 30] : [38, 60]} onDecline={() => setDpr(d => Math.max(1, d - 0.3))} />}{anda && ligero && !still && <Ritmo />}
     <Suspense fallback={null}><Cargado>{children}<Listo sombras={sombras} onListo={() => setListo(true)} onVisto={() => { setVisto(true); onVisto?.() }} /></Cargado></Suspense></Canvas></Guard></div>
     {poster && <img className={'foto' + (visto ? ' fuera' : '')} src={poster} alt="" aria-hidden="true" />}{!visto && <span className="cargando" role="status">Preparando el 3D…</span>}</>

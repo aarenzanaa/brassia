@@ -23,6 +23,9 @@ Blanco, azul marino y amarillo; IBM Plex Sans. El azul es para lo interactivo y 
 ## Navegación
 Cinco secciones: Inicio, Elaborar (`Elegir.tsx`, y de ahí receta, a medida y día de elaboración), Cervezas (ficha, grifo y estadísticas), Almacén y Más. La receta es un asistente de 7 pasos (`Brew.tsx`, `irPaso` y `pasoDe` en `store.ts`): una pregunta por paso y la vista previa al lado; una receta ya hecha se abre por el resumen. Una acción principal por pantalla y palabras junto a las cifras técnicas. Usa todo el ancho y enseña los datos útiles; pliega con `Mas` solo lo que casi nadie toca. Antes de añadir una entrada al menú, busca dónde encaja en estas cinco.
 
+## Color en el 3D
+La cerveza se tiene que ver del color de su ficha (`s.hex`) en todos los equipos y en el vaso. `web/src/tres/color.ts` deshace el tono ACES de la escena: si cambias la exposición, usa `EXPOSICION`; si cambias materiales o luces, mide el color en una captura.
+
 ## Reglas
 - El día de elaboración en marcha se guarda en `ajustes` (clave `jornada`) y se comparte entre pantallas: gana el cambio con `mod` más alto.
 - Importar de Access no borra catas ni lecturas (`conservar` en `db.ts`).

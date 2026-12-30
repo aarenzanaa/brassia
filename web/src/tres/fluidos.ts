@@ -11,13 +11,13 @@ export const crearU = () => ({
   uN: { value: ruido() }, uBn: { value: T.burbujas().normal }, uBh: { value: T.burbujas().alto }, uGn: { value: T.gotas().normal }, uGh: { value: T.gotas().alto }, uT: { value: 0 },
   uInv: { value: new THREE.Matrix4() }, /** altura de la cerveza, balanceo en x y z, centro */ uNiv: { value: new THREE.Vector4() }, /** techo de la espuma */ uYF: { value: 0 },
   /** x,z del impacto, fuerza del chorro, hondura de la pluma */ uGol: { value: new THREE.Vector4() }, uPend: { value: 0 }, uTurb: { value: 0 }, uAcl: { value: 0 }, uGas: { value: 0.5 }, uHaze: { value: 0 }, uAg: { value: 0 }, uEdad: { value: 0 },
-  uCol: { value: new THREE.Color() }, uCre: { value: new THREE.Color() }, uMax: { value: 0 }, uEnc: { value: 0 }, uFrio: { value: 0 }, uAlto: { value: 0 },
+  uCol: { value: new THREE.Color() }, uLuz: { value: new THREE.Vector3() }, uCre: { value: new THREE.Color() }, uMax: { value: 0 }, uEnc: { value: 0 }, uFrio: { value: 0 }, uAlto: { value: 0 },
   uOnda: { value: -1 }, uSubida: { value: 1 }, uVel: { value: 10 },
   /** chorro: arriba, abajo, grosor y punta libre */ uCh: { value: new THREE.Vector4() }, uLam: { value: new THREE.Vector4() }, uDomo: { value: 0 }, /** desplazamiento de la barra */ uX: { value: 0 }
 })
 export type U = ReturnType<typeof crearU>
 const COMUN = /* glsl */`
-uniform highp sampler3D uN; uniform sampler2D uBn, uBh, uGn, uGh; uniform float uT, uYF, uPend, uTurb, uAcl, uGas, uHaze, uAg, uEdad, uMax, uEnc, uFrio, uAlto, uDomo, uX, uVel, uSubida, uOnda; uniform vec4 uNiv, uGol, uCh, uLam; uniform mat4 uInv; uniform vec3 uCol, uCre;
+uniform highp sampler3D uN; uniform sampler2D uBn, uBh, uGn, uGh; uniform float uT, uYF, uPend, uTurb, uAcl, uGas, uHaze, uAg, uEdad, uMax, uEnc, uFrio, uAlto, uDomo, uX, uVel, uSubida, uOnda; uniform vec4 uNiv, uGol, uCh, uLam; uniform mat4 uInv; uniform vec3 uLuz, uCol, uCre;
 float nz(vec3 p){ return texture(uN, p).r; }
 float nz2(vec3 p){ return texture(uN, p).r*.65 + texture(uN, p*2.13+.37).r*.35; }
 float grr(float y){ float t=y/1.95, d=(t-.78)/.16; return .37+.17*pow(max(t,0.),.9)+.045*exp(-d*d); }
@@ -54,7 +54,8 @@ export function matCerveza(hex: string, haze: number, u: U) {
       // Absorción por canal a lo largo del rayo refractado y luz del contraluz.
       float nv=clamp(dot(nW,normalize(cameraPosition-vWP-vec3(uX,0.,0.))),0.,1.);
       float espesor=mix(.2+.92*nv,camino,.18);
-      vec3 malta=pow(max(uCol,vec3(.001)),vec3(1.42,2.45,2.1)*espesor);
+      // uLuz es la luz que en pantalla da el color de la ficha; el espesor solo la oscurece o la aclara.
+      vec3 malta=uLuz*pow(max(uCol,vec3(.02)),vec3(.55*(espesor-1.)));
       float borde=smoothstep(.12,.85,nv);
       // El pie grueso concentra la luz y la corona de espuma hace sombra.
       float alturaLocal=(uInv*vec4(vWP,1.)).y;
@@ -66,8 +67,8 @@ export function matCerveza(hex: string, haze: number, u: U) {
       vec3 fondo=malta*brillo*(.54+.46*pie)*(.58+.42*borde);
       vec3 nube=mix(malta*1.1,uCre,.022+.31*op*op)*(.36+.42*borde+.14*luz);
       vec3 color=mix(fondo,nube,op)*sombra;
-      color*=mix(vec3(1.06,.71,.57),vec3(1.),.33+.67*borde*pie);
-      color+=vec3(1.,.44,.072)*foco*.088*sqrt(uCol.r);
+      color*=mix(vec3(.94,.84,.78),vec3(1.),.33+.67*borde*pie);
+      color+=uLuz*foco*.05;
       // Microburbujas próximas al cristal. La profundidad atenúa su contraste.
       vec3 cristal=(uInv*vec4(vWP,1.)).xyz;
       vec2 uv=vec2(atan(cristal.x,cristal.z)*.49,vWP.y);
