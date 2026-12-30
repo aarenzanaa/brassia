@@ -15,10 +15,28 @@ export function Num({ value, d = 1, min = 0, max = 1e6, onChange, onClear, label
     onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
     onChange={e => { setText(e.target.value); const v = read(e.target.value); if (v !== null) onChange(v); else if (onClear && !e.target.value.trim()) onClear() }} />
 }
-export function Slider({ label, value, min, max, step = 1, unit = '', d = 0, onChange, hint }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; d?: number; onChange: (v: number) => void; hint?: string }) {
+export function Slider({ label, value, min, max, step = 1, unit = '', d = 0, onChange, hint, botones = false }: { botones?: boolean; label: string; value: number; min: number; max: number; step?: number; unit?: string; d?: number; onChange: (v: number) => void; hint?: string }) {
   const id = useId(), top = Math.max(max, value), low = Math.min(min, value)
-  return <div className="slider"><div><label htmlFor={id}>{label}</label><span className="val"><Num value={value} d={d} min={min} max={max * 20} onChange={onChange} label={label + ', valor exacto'} />{unit && <i>{unit}</i>}</span></div>
-    <input id={id} type="range" min={low} max={top} step={step} value={value} style={{ '--k': `${(value - low) / (top - low || 1) * 100}%` } as React.CSSProperties} onChange={e => onChange(Number(e.target.value))} />{hint && <small>{hint}</small>}</div>
+  const [aviso, avisar] = useState('')
+  useEffect(() => avisar(''), [value, label])
+  const variar = (signo: number) => onChange(Math.min(top, Math.max(low, Number((value + signo * step).toFixed(d)))))
+  return <div className="slider"><div>
+    <label htmlFor={id}>{label}</label>
+    <span className="val" onBlur={e => {
+      if (botones && e.target instanceof HTMLInputElement) {
+        const t = e.target.value.trim().replace(',', '.'), n = Number(t)
+        avisar(!t || !Number.isFinite(n) || n < min || n > top
+          ? `Escribe un valor entre ${fmt(min, d)} y ${fmt(top, d)} ${unit}. Se mantiene ${fmt(value, d)} ${unit}.`
+          : '')
+      }
+    }}>
+      {botones && <button type="button" className="ghost" aria-label={'Reducir ' + label} disabled={value <= low} onClick={() => variar(-1)}>−</button>}
+      <Num value={value} d={d} min={min} max={botones ? top : max * 20} onChange={onChange} label={label + ', valor exacto'} />
+      {unit && <i>{unit}</i>}
+      {botones && <button type="button" className="ghost" aria-label={'Aumentar ' + label} disabled={value >= top} onClick={() => variar(1)}>+</button>}
+    </span>
+  </div>
+    <input id={id} type="range" min={low} max={top} step={step} value={value} style={{ '--k': `${(value - low) / (top - low || 1) * 100}%` } as React.CSSProperties} onChange={e => onChange(Number(e.target.value))} />{aviso && <small role="alert" className="lack">{aviso}</small>}{hint && <small>{hint}</small>}</div>
 }
 export function Pick<T extends string>({ label, value, options, onChange, bare }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; bare?: boolean }) {
   const id = useId()

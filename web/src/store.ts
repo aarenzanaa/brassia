@@ -4,8 +4,8 @@ import { aprender, ajustePara, catalogo, equipoDe, existencias, gastosFijos, NO_
 
 export type View = 'elegir' | 'hoy' | 'disenar' | 'grifo' | 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
 export const STAGES: { id: Stage; tab: string; text: string }[] = [
-  { id: 'molienda', tab: 'Maltas', text: 'La malta pone el azúcar que luego será alcohol, y también el color. Lo normal es una base clara y un poco de otra para dar carácter.' },
-  { id: 'macerado', tab: 'Macerado', text: 'Es dejar la malta en agua caliente para sacarle el azúcar. La temperatura decide si queda seca o con cuerpo.' },
+  { id: 'molienda', tab: 'Maltas', text: 'Más malta suele dar más alcohol. Ajusta los kilos y revisa la previsión.' },
+  { id: 'macerado', tab: 'Macerado', text: 'Una temperatura más baja suele dar un final más seco. Una más alta aporta cuerpo.' },
   { id: 'hervido', tab: 'Lúpulos', text: 'El lúpulo da amargor si hierve mucho rato y aroma si entra al final.' },
   { id: 'fermentacion', tab: 'Levadura', text: 'La levadura convierte el azúcar en alcohol y gas. Cada una trabaja bien en su temperatura.' },
   { id: 'vaso', tab: 'Embotellado', text: 'El azúcar que añades al embotellar hace las burbujas.' }]
@@ -16,9 +16,10 @@ export interface Simulacion { id: string; data: Recipe }
 export interface Importacion { nombre: string; fecha: string; report: { tabla: string; origen: string; leidas: number; importadas: number; huerfanas: number }[] }
 /** Un día de elaboración en marcha. Las horas van en milisegundos */
 export interface Jornada { receta: Recipe; inicio: number; mod: number; paso: number; hechos: string[]; medidas: Partial<Record<ClaveMedida, number>>; avisados: string[]; crono: { paso: string; fin: number | null; queda: number; total: number } | null; hervido: number | null; minHervido: number | null }
+interface Borrador { recipe: Recipe; recipeId: string; saved: Recipe | null; paso?: number }
 interface State {
   ready: boolean; error: string; datos: Datos; simulaciones: Simulacion[]; equipo: Equipment; equipos: Equipment[]; importacion: Importacion | null; base: string
-  recipe: Recipe; recipeId: string; saved: Recipe | null; past: Recipe[]; future: Recipe[]
+  recipe: Recipe; recipeId: string; saved: Recipe | null; past: Recipe[]; future: Recipe[]; anterior?: Borrador
   view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; tira: number | null; fin: boolean; ini: boolean; sucio: boolean; jornada: Jornada | null; ejemplo: boolean
 }
 const KEY = 'brassia-borrador-2'
@@ -41,14 +42,16 @@ export async function cargar(first = false) {
     const equipo = t.equipos.find(e => e.id === 'mi-equipo') ?? equipoDe(t.datos)
     set({ ...t, equipo, ready: true, error: '' })
     if (first) {
-      let d: { recipe: Recipe; recipeId: string; saved: Recipe | null } | null = null
+      let d: (Borrador & { anterior?: Borrador }) | null = null
       try { d = JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { /* sin borrador */ }
-      if (d?.recipe?.grains && d.recipe.mash) set({ ...d, saved: JSON.stringify(d.saved) === JSON.stringify(d.recipe) ? d.recipe : d.saved }); else abrirPrimera()
+      if (d?.recipe?.grains && d.recipe.mash) {
+        restaurar(d, d.anterior?.recipe?.mash ? d.anterior : undefined)
+      } else abrirPrimera()
     } else if (!sigueAbierta()) abrirPrimera()
   } catch (e) { set({ error: (e as Error).message, ready: get().ready }) }
 }
 const sigueAbierta = () => { const { recipeId: id, datos, simulaciones } = get(); return !id || (id[0] === 'r' ? datos.recetas.some(r => 'r' + r.id === id) : simulaciones.some(s => s.id === id)) }
-const abrirPrimera = () => { const last = [...get().datos.recetas].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''))[0]; if (last) openRecipe('r' + last.id); else nueva() }
+const abrirPrimera = () => { const last = [...get().datos.recetas].sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''))[0]; if (last) openRecipe('r' + last.id); else nueva(true) }
 /** Ejecuta un cambio en el servidor y avisa si falla */
 export async function intentar<T>(fn: () => Promise<T>, ok?: string): Promise<T | undefined> { try { const r = await fn(); if (ok) say(ok); return r } catch (e) { say((e as Error).message, true); return undefined } }
 export async function guardarFila(tabla: TableName, row: Record<string, unknown>, ok = 'Guardado') {
@@ -62,13 +65,37 @@ export async function borrarFila(tabla: TableName, id: number) {
   return intentar(async () => { await api(`tabla/${tabla}/${id}`, 'DELETE'); if (tabla === 'recetas') await cargar(); else { const d = get().datos; set({ datos: { ...d, [tabla]: (d[tabla] as unknown as { id: number }[]).filter(x => x.id !== id) } }) } return true }, 'Borrado')
 }
 
+const borrador = (s: State): Borrador => ({ recipe: s.recipe, recipeId: s.recipeId, saved: s.saved, paso: pasoDe(s) })
+function restaurar(d: Borrador, anterior?: Borrador) {
+  abrir(d.recipe, d.recipeId)
+  set({ anterior, saved: JSON.stringify(d.saved) === JSON.stringify(d.recipe) ? d.recipe : d.saved })
+  if (d.paso !== undefined && d.paso >= 0 && d.paso <= 6) irPaso(d.paso)
+}
+// Solo se guarda una versión anterior. Recuperarla intercambia ambos borradores.
+export const reservarBorrador = () => set({ anterior: borrador(get()) })
+export function recuperarBorrador() {
+  const s = get()
+  if (!s.anterior) return
+  restaurar(s.anterior, s.recipe !== s.saved ? borrador(s) : undefined)
+  set({ view: 'hacer' })
+}
 let timer = 0
-useStore.subscribe((s, o) => { if (s.recipe === o.recipe && s.saved === o.saved) return; clearTimeout(timer); timer = window.setTimeout(() => { const { recipe, recipeId, saved } = get(); try { localStorage.setItem(KEY, JSON.stringify({ recipe, recipeId, saved })) } catch { /* el borrador es una comodidad */ } }, 300) })
+function persistir() {
+  timer = 0
+  const s = get()
+  try { localStorage.setItem(KEY, JSON.stringify({ ...borrador(s), anterior: s.anterior })) } catch { /* almacenamiento no disponible */ }
+}
+useStore.subscribe((s, o) => {
+  if (!s.recipe || (s.recipe === o.recipe && s.saved === o.saved && s.anterior === o.anterior && pasoDe(s) === pasoDe(o))) return
+  clearTimeout(timer)
+  timer = window.setTimeout(persistir, 300)
+})
+window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); persistir() } })
 let last = 0
 /** Cambia la receta. Los movimientos seguidos de un control cuentan como un solo paso para deshacer. */
-export function edit(fn: (r: Recipe) => Recipe) {
-  const s = get(), now = Date.now(), join = now - last < 600 && s.past.length > 0
-  last = now; set({ recipe: fn(s.recipe), past: join ? s.past : [...s.past.slice(-59), s.recipe], future: [] })
+export function edit(fn: (r: Recipe) => Recipe, separar = false) {
+  const s = get(), now = Date.now(), join = !separar && now - last < 600 && s.past.length > 0
+  last = separar ? 0 : now; set({ recipe: fn(s.recipe), past: join ? s.past : [...s.past.slice(-59), s.recipe], future: [] })
 }
 export const undo = () => { const s = get(), r = s.past.at(-1); last = 0; if (r) set({ recipe: r, past: s.past.slice(0, -1), future: [s.recipe, ...s.future] }) }
 export const redo = () => { const s = get(), r = s.future[0]; last = 0; if (r) set({ recipe: r, future: s.future.slice(1), past: [...s.past, s.recipe] }) }
@@ -81,12 +108,12 @@ export function openRecipe(id: string) {
 }
 /** Abre una receta que aún no está guardada */
 export const abrirSuelta = (r: Recipe) => { abrir(r, ''); set({ saved: null }) }
-export function nueva() {
+export function nueva(inicial = false) {
   const { datos, equipo } = get(), c = catalogo(datos), base = toRecipe(datos, { id: -1, nombre: 'Receta nueva', litros_despues: 20 } as Datos['recetas'][number], equipo, c)
   // de lo que hay en el almacén, aquello de lo que más queda
   const hay = existencias(datos), mas = <T extends { id: string }>(xs: T[]) => [...xs].sort((a, b) => Math.max(0, hay.get(Number(b.id.slice(1)))?.quedan ?? 0) - Math.max(0, hay.get(Number(a.id.slice(1)))?.quedan ?? 0))[0] as T | undefined
   const malt = mas(c.fermentables.filter(f => f.group === 'base')), lupulo = mas(c.hops), levadura = mas(c.yeasts), t = datos.tipos_cerveza.find(x => /american pale ale/i.test(x.nombre ?? '')) ?? datos.tipos_cerveza.find(x => /pale ale/i.test(x.nombre ?? '')) ?? datos.tipos_cerveza[0], styleId = t ? 't' + t.id : 't1'
-  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], ...(levadura ? { yeast: { ...base.yeast, item: levadura } } : {}), hops: lupulo ? [{ item: lupulo, g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: null, fin: false, ini: true, cam: 4 })
+  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], ...(levadura ? { yeast: { ...base.yeast, item: levadura } } : {}), hops: lupulo ? [{ item: lupulo, g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: inicial ? get().recipe : null, fin: false, ini: true, cam: 4 })
 }
 /** Las elaboraciones no se tocan: al guardar un cambio sobre una se crea una simulación aparte */
 export const saveRecipe = () => intentar(async () => {

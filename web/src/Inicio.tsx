@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { catasDe, diasDesde, enCurso } from './Seguimiento'
 import { api, cargar, intentar, nueva, openRecipe, set, useStock, useStore } from './store'
 import { day, fmt, palabraAmargor } from './ui'
-const inicio = (conEjemplo: boolean) => intentar(async () => { await api('inicio', 'POST', { conEjemplo }); await cargar(true); nueva() }, conEjemplo ? 'Datos de ejemplo cargados' : 'Listo para tu primera receta')
+const inicio = (conEjemplo: boolean) => intentar(async () => { await api('inicio', 'POST', { conEjemplo }); await cargar(true); nueva(true) }, conEjemplo ? 'Datos de ejemplo cargados' : 'Listo para tu primera receta')
 function Estreno() {
   const vacia = useStore(s => !s.datos.elementos.length), [va, setVa] = useState(false), ir = async (e: boolean) => { setVa(true); await inicio(e); setVa(false) }
   if (!vacia) return <main className="home"><h1>Tu cervecería</h1><p>Aún no has apuntado ninguna cerveza. Empieza con una receta: te digo cómo saldrá antes de hacerla.</p><div className="row"><button type="button" className="gold" onClick={() => set({ view: 'elegir' })}>Hacer mi primera cerveza</button><a className="link" href="#copias">Importar mis datos</a></div></main>

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/ibm-plex-sans/wght.css'
 import './styles.css'
+import './elegir.css'
+import './asistentes.css'
 import Almacen from './Almacen'
 import Brew from './Brew'
 import Cuaderno from './Cuaderno'
@@ -41,7 +43,7 @@ function App() {
   useEffect(() => { if (!ready || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; const t = setTimeout(() => void import('./Scene').catch(() => {}), 1200); return () => clearTimeout(t) }, [ready])
   if (!ready) return <div className="boot"><strong className="logo"><img src="./icono.svg" alt="" width="36" height="36" />Brau meister</strong><p>{error || 'Abriendo tus cervezas…'}</p>{error && <button type="button" className="blue" onClick={() => void cargar(true)}>Reintentar</button>}</div>
   const main = PARENT[view] ?? view, go = (e: React.MouseEvent, v: View) => { if (get().sucio) { e.preventDefault(); say('Tienes cambios sin guardar. Guárdalos o descártalos primero.') } else if (v === 'cervezas') set({ brew: null }) }
-  return <><Tint />{jornada && <Vigia j={jornada} />}<Vigilar /><aside><div className="tope"><a className="logo" href="#inicio" onClick={e => go(e, 'inicio')}><img src="./icono.svg" alt="" width="36" height="36" /><span>Brau meister</span></a>{jornada && view !== 'hoy' && <Pastilla j={jornada} />}</div><nav aria-label="Secciones"><ul>{MENU.map(([v, n, icon]) => { const a = v === 'elegir' && jornada ? 'hoy' : v; return <li key={v}><a title={corto ? n : undefined} href={'#' + a} aria-current={a === view ? 'page' : undefined} className={v === main ? 'en' : ''} onClick={e => go(e, v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{n}</span></a></li> })}</ul></nav><button type="button" className="recoger" aria-expanded={!corto} title={corto ? 'Desplegar el menú' : 'Recoger el menú'} onClick={() => setCorto(!corto)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4ZM9 5v14M16 9l-3 3 3 3" /></svg><span>{corto ? 'Desplegar' : 'Recoger'} el menú</span></button></aside>
+  return <><Tint />{jornada && <Vigia j={jornada} />}<Vigilar /><aside><div className="tope"><a className="logo" href="#inicio" onClick={e => go(e, 'inicio')}><img src="./icono.svg" alt="" width="36" height="36" /><span>Brau meister</span></a>{jornada && view !== 'hoy' && <Pastilla j={jornada} />}</div><nav aria-label="Secciones"><ul>{MENU.map(([v, n, icon]) => { const a = v === 'elegir' && jornada ? 'hoy' : v; return <li key={v}><a title={corto ? n : undefined} href={'#' + a} aria-current={a === view ? 'page' : v === main ? 'location' : undefined} className={v === main ? 'en' : ''} onClick={e => go(e, v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{n}</span></a></li> })}</ul></nav><button type="button" className="recoger" aria-expanded={!corto} title={corto ? 'Desplegar el menú' : 'Recoger el menú'} onClick={() => setCorto(!corto)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4ZM9 5v14M16 9l-3 3 3 3" /></svg><span>{corto ? 'Desplegar' : 'Recoger'} el menú</span></button></aside>
     <div className="content" data-c={view}><Page /></div><div className={'toast' + (toast ? ' on' : '')} role="status">{toast}</div></>
 }
 createRoot(document.getElementById('root')!).render(<App />)

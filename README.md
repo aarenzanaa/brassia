@@ -16,7 +16,11 @@ La primera vez puedes empezar de cero, con tus datos o con una cervecería de ej
 <details>
 <summary><b>Más capturas</b></summary>
 
+![Elaborar, con el filtro de recetas para las que tienes todos los ingredientes](docs/elaborar.webp)
+
 ![Una receta paso a paso, con lo que pide el estilo y cómo va quedando](docs/receta.webp)
+
+![Ayúdame a elegir, con la cerveza en 3D y la lista de compra](docs/sugerencias.webp)
 
 ![Cronómetro del hervido, con los avisos de cada lúpulo](docs/dia.webp)
 

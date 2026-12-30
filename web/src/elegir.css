@@ -1,0 +1,64 @@
+.content[data-c="elegir"]{background:#f5f7fa}
+.elegir h1{letter-spacing:-.035em;font-weight:660}
+.elegir .puertas{gap:18px}
+.elegir .puertas.dos button:nth-child(n){border-radius:15px;display:flex;padding:24px 34% 24px 26px;justify-content:center;position:relative;overflow:hidden;align-items:start;min-height:158px;background:#142f56;color:white;border:1px solid #142f56}
+.elegir .puertas.dos button:nth-child(2){background:#fff2cf;color:#142c4b;border-color:#eed9a5}
+.elegir .puertas.dos b{display:flex;align-items:center;gap:9px;letter-spacing:-.024em;font-size:clamp(20px,1.58vw,26px);color:inherit;line-height:1.2;font-weight:660}
+.elegir .puertas.dos b svg{width:22px;height:22px;flex-shrink:0}
+.elegir .puertas.dos button:first-child b svg{color:#ffd45d}
+.elegir .puertas.dos span{margin-top:6px;font-size:16px;color:#e1eafa;line-height:1.42;max-width:290px}
+.elegir .puertas.dos button:nth-child(2) span{color:#51432c}
+.elegir .puertas.dos button>.art{position:absolute;right:2%;top:50%;width:31%;height:95%;transform:translateY(-50%)}
+.elegir .block{margin-top:31px}
+.elegir .block .cab{display:flex;margin-bottom:14px;gap:10px 18px}
+.elegir .cab h2{font-size:23px;font-weight:660;letter-spacing:-.03em;margin-right:auto}
+.elegir .cab h2 span{font-size:16px;color:#576983;margin-left:8px;font-weight:480}
+.elegir .cab .buscar{display:flex;align-items:center;position:relative;width:260px;margin:0}
+.elegir .cab .buscar svg{width:19px;height:19px;position:absolute;left:14px;color:#526681}
+.elegir .cab .buscar input{padding-left:42px;margin:0;height:44px;font-size:16px;border:1px solid #cbd5e2;border-radius:10px;background:white;width:100%}
+.elegir .cab .filtrar{margin:0;font-size:15px;font-weight:550;color:#243858;display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
+.elegir .cab .filtrar input{appearance:auto;min-height:0;width:18px;height:18px;accent-color:#145b54;padding:0;margin:0}
+.elegir .botes{gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.elegir .botes button{display:grid;grid-template-columns:48px minmax(0,1fr) 12px;padding:16px 17px 16px 15px;align-items:center;gap:14px;border-color:#dce3ec;border-radius:13px;box-shadow:0 2px 3px #16253c04}
+.elegir .botes button>svg:first-child{width:48px;height:72px}
+.elegir .botes button>.chev{width:18px;height:18px;color:#70809a;justify-self:center}
+.elegir .botes b{font-weight:655;font-size:18px;letter-spacing:-.017em;margin-bottom:2px}
+.elegir .botes span{font-size:14px;line-height:1.48;color:#51627a}
+.elegir .botes strong{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3;font-weight:590;color:#8c4809}
+.elegir .botes strong.listo{color:#056749}
+.elegir .botes strong svg{flex:none;width:17px;height:17px}
+.elegir .masr{display:flex;align-items:center;gap:6px;color:#21467c;font-size:15px;margin:14px auto;background:none;min-height:44px}
+.elegir .masr svg{width:18px;height:18px}
+.elegir .botes button:hover{background:white;border-color:#7d98bc}
+@media(max-width:1330px){.elegir .botes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:861px) and (max-width:1120px), (max-width:860px){
+.elegir .puertas.dos button:nth-child(n){padding:18px 30% 18px 18px;min-height:134px}
+.elegir .puertas.dos button>.art{width:29%;right:1%}
+.elegir .puertas.dos b{font-size:18px}
+.elegir .puertas.dos span{font-size:15px}
+.elegir .cab h2{font-size:21px}
+.elegir .cab .buscar{width:220px}
+}
+@media(max-width:700px){
+.elegir h1{font-size:25px;margin-bottom:14px}
+.elegir .puertas.dos{margin-top:0;gap:10px}
+.elegir .puertas.dos button:nth-child(n){min-height:100px;border-radius:13px;padding:15px 31% 15px 16px}
+.elegir .puertas.dos button>.art{right:1.5%}
+.elegir .puertas.dos span{line-height:1.32;margin-top:4px}
+.elegir .puertas.dos b{font-size:18px;gap:6px}
+.elegir .puertas.dos b svg{width:18px;height:18px}
+.elegir .block{margin-top:19px}
+.elegir .block .cab{gap:6px 8px;margin-bottom:12px}
+.elegir .cab h2{font-size:20px}
+.elegir .cab .filtrar{font-size:14px;gap:7px}
+.elegir .cab .buscar{width:100%;order:3}
+.elegir .block .cab input{max-width:none}
+.elegir .botes{grid-template-columns:minmax(0,1fr);gap:0;border-radius:13px;overflow:hidden;background:white;border:1px solid #dae1eb}
+.elegir .botes button{border:0;border-radius:0;padding:13px 15px 13px 10px;grid-template-columns:44px minmax(0,1fr) 12px;gap:12px;box-shadow:none}
+.elegir .botes li+li{border-top:1px solid #dfe6ef}
+.elegir .botes button>svg:first-child{width:44px}
+.elegir .botes b{font-size:17px;margin-bottom:1px}
+.elegir .botes strong{margin-top:5px}
+.elegir .botes button:focus-visible{outline-offset:-4px}
+}
+@media(max-width:375px){.elegir .cab h2 span{display:none}.elegir .cab h2{font-size:18px}.elegir .puertas.dos b{font-size:17px}.elegir .puertas.dos button:nth-child(n){padding-right:27%;padding-left:12px}.elegir .puertas.dos button>.art{width:25%}.elegir .botes button{gap:8px;grid-template-columns:35px minmax(0,1fr) 12px}.elegir .botes button>svg:first-child{width:35px}}

@@ -14,8 +14,8 @@ import { fmt } from './ui'
 const XS = [-6.1, -2.9, 0.5, 3.7, 6.3]
 const PIPE_A: [number, number, number][] = [[XS[1] + 0.8, 0.22, -0.4], [XS[2] - 0.8, 0.22, -0.4]], PIPE_B: [number, number, number][] = [[XS[2] + 0.8, 0.22, -0.4], [XS[2] + 1.75, 0.22, -0.4], [XS[2] + 1.75, 2, -0.4], [XS[3] - 0.5, 2, -0.4]]
 
-function Rig() {
-  const cam = useStore(s => s.cam), { camera, size, controls, invalidate } = useThree(), goal = useRef<{ p: THREE.Vector3; t: THREE.Vector3 } | null>(null)
+function Rig({ cam }: { cam: number | null }) {
+  const { camera, size, controls, invalidate } = useThree(), goal = useRef<{ p: THREE.Vector3; t: THREE.Vector3 } | null>(null)
   useEffect(() => {
     const aspect = size.width / size.height, half = Math.tan(THREE.MathUtils.degToRad(17)), wide = cam === null ? 13.6 : cam === 4 ? 2.3 : 3.5, tall = cam === null ? 4.6 : cam === 4 ? 2.9 : cam === 1 ? 3.7 : 4.5
     const d = Math.max(wide / 2 / (half * aspect), tall / 2 / half) + (cam === 4 ? 0.6 : 0.9), x = cam === null ? 0 : XS[cam], y = cam === null ? 2.35 : [1.8, 1.45, 1.95, 1.95, 1.12][cam]
@@ -26,7 +26,7 @@ function Rig() {
   useFrame((_, dt) => { const g = goal.current, c = controls as unknown as { target: THREE.Vector3; update(): void } | null; if (!g || !c) return; const k = 1 - Math.exp(-Math.min(dt, 0.1) * 4.5); camera.position.lerp(g.p, k); c.target.lerp(g.t, k); c.update(); if (camera.position.distanceTo(g.p) < 0.01) goal.current = null })
   return null
 }
-function World({ r, s, tags }: { r: Recipe; s: Result; tags: React.MutableRefObject<(HTMLButtonElement | null)[]> }) {
+function World({ r, s, tags, cam }: { cam: number | null; r: Recipe; s: Result; tags: React.MutableRefObject<(HTMLButtonElement | null)[]> }) {
   const M = mats(), live = useRef(levels(r, s, null))
   useFrame((_, dt) => {
     const next = levels(r, s, get().p), k = get().playing || still ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 9)
@@ -50,13 +50,25 @@ function World({ r, s, tags }: { r: Recipe; s: Result; tags: React.MutableRefObj
       <Fundir k={medidas}>{v}</Fundir><mesh rotation-x={-Math.PI / 2} position-y={0.006} scale={[1.05, 1.75, 1.6, 1.3, 0.95][i]} material={M.sombra}><circleGeometry args={[1, 48]} /></mesh>
     </group>)}
     <OrbitControls makeDefault enablePan={false} enableZoom={false} minPolarAngle={0.9} maxPolarAngle={1.55} minAzimuthAngle={-0.75} maxAzimuthAngle={0.75} rotateSpeed={0.6} />
-    <Rig />
+    <Rig cam={cam} />
   </>
 }
 export default function Scene({ r, s }: { r: Recipe; s: Result }) {
   const tags = useRef<(HTMLButtonElement | null)[]>([]), cam = useStore(x => x.cam), eq = r.equipment
   const over = [false, s.mash.volume > eq.mashTunL, s.boil.pre > eq.kettleL * 0.95, r.batchL > eq.fermenterL, false], names = ['Molino', 'Macerador', 'Olla', 'Fermentador', 'Tu cerveza']
   const info = [`${s.mill.loads} ${s.mill.loads === 1 ? 'carga' : 'cargas'} de tolva`, `${fmt(s.mash.volume, 0)} de ${fmt(eq.mashTunL, 0)} L`, `${fmt(s.boil.pre, 0)} de ${fmt(eq.kettleL, 0)} L`, `${fmt(r.batchL, 0)} de ${fmt(eq.fermenterL, 0)} L`, `${fmt(s.abv)} % y ${fmt(s.ibu, 0)} IBU`]
-  return <><Lienzo poster={foto('paso' + (cam ?? 4))}><World r={r} s={s} tags={tags} /></Lienzo>
+  return <><Lienzo poster={foto('paso' + (cam ?? 4))}><World r={r} s={s} tags={tags} cam={cam} /></Lienzo>
     <div className={'tagLayer' + (cam === null ? ' all' : '')}>{names.map((n, i) => cam === null || cam === i ? <button key={n} type="button" ref={el => { tags.current[i] = el }} className={'tag' + (over[i] ? ' over' : '')} onClick={() => goStage(i)}><b>{n}</b><span>{over[i] ? 'No cabe: ' : ''}{info[i]}</span></button> : null)}</div></>
+}
+
+/** Vista de la sugerencia sin mover la cámara ni tocar la receta en edición. */
+export function VasoPropuesto({ r, s }: { r: Recipe; s: Result }) {
+  const live = useRef(levels(r, s, null))
+  return <Lienzo poster={foto('paso4')}>
+    <Estudio />
+    <Botellas />
+    <group position-x={XS[4]}><Glass x={XS[4]} r={r} s={s} live={live} /></group>
+    <OrbitControls makeDefault enablePan={false} enableZoom={false} minPolarAngle={0.9} maxPolarAngle={1.55} minAzimuthAngle={-0.75} maxAzimuthAngle={0.75} />
+    <Rig cam={4} />
+  </Lienzo>
 }
