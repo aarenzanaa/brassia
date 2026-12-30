@@ -1,6 +1,6 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ebcToHex, fitTargets, forecast, type Band, styleMatch, tidy, type GrainLine, type HopLine, type HopUse, type Recipe, type Result, type Sparge } from '../../engine/src/index'
-import { enfocar, EscenaAmpliable, Icono, Modos, Prevision, Recuperar } from './Elaborar'
+import { enfocar, EscenaAmpliable, Icono, Modos, opcionesEstilo, Prevision, Recuperar } from './Elaborar'
 import { Cifra, Margen } from './graficos'
 import { empezar } from './jornada'
 import { moment } from './levels'
@@ -46,9 +46,9 @@ function Fiable({ r, s }: { r: Recipe; s: Result }) {
   const f = useRango(r), faltan = useStore(x => !(x.equipo.medidos ?? []).includes('hopperL'))
   return <section><p>{f.propio ? `8 de cada 10 veces caerá dentro de estos márgenes. Salen de comparar mis previsiones con ${f.propio} elaboraciones tuyas.` : 'Márgenes orientativos. Con 8 elaboraciones medidas saldrán de tus propios resultados.'}</p><ul className="bandas"><Banda k="Alcohol" b={f.abv} d={1} u=" %" /><Banda k="Densidad inicial" b={f.og} d={0} x={1000} /><Banda k="Densidad final" b={f.fg} d={0} x={1000} /><Banda k="Amargor" b={{ ...f.ibu, mid: s.ibu }} d={0} u=" IBU" /><Banda k="Color" b={{ ...f.ebc, mid: s.ebc }} d={0} u=" EBC" /></ul><p className="note">El amargor y el color son estimados: no se miden en casa.{faltan && <> Para afinar más, <a href="#equipo">mide tu equipo</a>.</>}</p></section>
 }
-function Previsto({ r, s, estilo }: { r: Recipe; s: Result; estilo: string }) {
+function Previsto({ r, s, estilo, muestra }: React.ComponentProps<typeof Prevision>) {
   const f = useRango(r)
-  return <Prevision r={r} s={s} estilo={estilo} margen={`entre ${fmt(f.abv.lo)} y ${fmt(f.abv.hi)} %`} />
+  return <Prevision r={r} s={s} estilo={estilo} muestra={muestra} margen={`entre ${fmt(f.abv.lo)} y ${fmt(f.abv.hi)} %`} />
 }
 /** Lo que hay que comprar para esta receta */
 function useFaltan(r: Recipe) {
@@ -81,12 +81,15 @@ function Paso({ r, s, stage, objetivo }: { r: Recipe; s: Result; stage: number; 
   const grain = (i: number, p: Partial<GrainLine>) => edit(q => ({ ...q, grains: at(q.grains, i, p) })), hop = (i: number, p: Partial<HopLine>) => edit(q => ({ ...q, hops: at(q.hops, i, p) })), mash = (p: Partial<Recipe['mash']>) => edit(q => ({ ...q, mash: { ...q.mash, ...p } })), ferm = (p: Partial<Recipe['ferm']>) => edit(q => ({ ...q, ferm: { ...q.ferm, ...p } })), pack = (p: Partial<Recipe['pack']>) => edit(q => ({ ...q, pack: { ...q.pack, ...p } })), boil = (p: Partial<Recipe['boil']>) => edit(q => ({ ...q, boil: { ...q.boil, ...p } })), salts = (p: Partial<Recipe['salts']>) => edit(q => ({ ...q, salts: { ...q.salts, ...p } }))
   const X = ({ name, on }: { name: string; on: () => void }) => <button type="button" className="x" aria-label={'Quitar ' + name} onClick={on}>×</button>
   const kilos = r.grains.reduce((q, g) => q + g.kg, 0)
-  if (stage === 0) return <>
-    <div className="items">{r.grains.map((g, i) => <div className="item" key={i}><div><Pick bare label="Malta" value={g.item.id} options={has(cat.fermentables, g.item)} onChange={id => grain(i, { item: cat.fermentables.find(x => x.id === id) ?? g.item })} /><X name={g.item.name} on={() => edit(q => ({ ...q, grains: q.grains.filter((_, j) => j !== i) }))} /></div><Slider botones label="Kilos" value={g.kg} min={0} max={Math.max(3, Math.ceil(e.mashTunL * 0.24))} step={0.05} d={2} unit="kg" onChange={kg => grain(i, { kg })} /><p className="pie">{left(g.item.id, g.kg, 'kg')}<small><i style={{ background: ebcToHex(g.item.ebc) }} />{fmt(kilos ? g.kg / kilos * 100 : 0, 0)} % del grano, color {fmt(g.item.ebc, 0)}</small></p></div>)}
+  if (stage === 0) {
+    const colores = new Map(cat.fermentables.map(x => [x.id, ebcToHex(x.ebc)]))
+    return <>
+    <div className="items">{r.grains.map((g, i) => <div className="item" key={i}><div><Pick bare label="Malta" value={g.item.id} options={has(cat.fermentables, g.item).map(([id, nombre]) => [id, nombre, colores.get(id)] as const)} onChange={id => grain(i, { item: cat.fermentables.find(x => x.id === id) ?? g.item })} /><X name={g.item.name} on={() => edit(q => ({ ...q, grains: q.grains.filter((_, j) => j !== i) }))} /></div><Slider botones label="Kilos" value={g.kg} min={0} max={Math.max(3, Math.ceil(e.mashTunL * 0.24))} step={0.05} d={2} unit="kg" onChange={kg => grain(i, { kg })} /><p className="pie">{left(g.item.id, g.kg, 'kg')}<small><i style={{ background: ebcToHex(g.item.ebc) }} />{fmt(kilos ? g.kg / kilos * 100 : 0, 0)} % del grano, color {fmt(g.item.ebc, 0)}</small></p></div>)}
     {objetivo}
     <button type="button" className="add" onClick={() => edit(q => ({ ...q, grains: [...q.grains, { item: cat.fermentables.find(x => amount(x.id) > 0 && !q.grains.some(g => g.item.id === x.id)) ?? cat.fermentables[0], kg: 0.2 }] }))}>+ Añadir otra malta</button></div>
     <p className="tip">{s.mill.loads ? <>Con tu tolva de {fmt(e.hopperL, 0)} L harás <b>{s.mill.loads} {s.mill.loads === 1 ? 'carga' : 'cargas'}</b> y tardarás {fmt(s.mill.total, 0)} minutos en moler.</> : 'Añade malta para empezar.'}</p>
     <Mas title="Tolva y rodillos"><Slider botones label="Capacidad de la tolva" value={e.hopperL} min={2} max={Math.max(60, e.hopperL)} unit="L" onChange={hopperL => eq({ hopperL })} /><Slider botones label="Separación de rodillos" value={r.mill.gap} min={0.6} max={2} step={0.05} d={2} unit="mm" onChange={gap => edit(q => ({ ...q, mill: { gap } }))} hint="Más juntos, más azúcar, pero el filtrado puede atascarse." /><Slider botones label="Velocidad" value={e.rpm} min={60} max={500} step={10} unit="rpm" onChange={rpm => eq({ rpm })} /></Mas></>
+  }
   if (stage === 1) return <>
     <Escala v={r.mash.steps.reduce((a, b) => b.min > a.min ? b : a).temp} />
     <p className="tip">Calienta <b>{fmt(s.water.mash)} L</b> de agua a <b>{fmt(s.water.strikeTemp, 0)} °C</b> y añade el grano.{s.water.sparge > 0.1 && <> Después lava con <b>{fmt(s.water.sparge)} L</b> a 76 °C.</>}</p>
@@ -125,7 +128,7 @@ function Resultado({ r, s, partes }: { r: Recipe; s: Result; partes: React.React
   return <div className="final"><div className="cifras"><Cifra k="Litros" v={fmt(r.batchL, 0)} u="L" sub={r.pack.method === 'botella' ? `unas ${fmt(s.finalL / 0.33, 0)} botellas` : 'en barril'} /><Cifra k="Cuesta" v={fmt(s.cost, 0)} u="€" sub={`${fmt(s.costPerL, 2)} € por litro`} /><Cifra k="Elaborarla lleva" v={dur(Math.round(s.brewDay / 30) * 30)} sub="el primer día" /><Cifra k="Lista en" v={semanas} u="semanas" sub="en su punto" /></div>
     <div className="dosc"><section><h3>La receta</h3>{partes}</section><section><h3>A qué sabrá</h3><p>{describe(s)}. Se parece a una {best?.[0].name}.</p><Bars rows={[['Amargor', f.amargor], ['Lúpulo', f.lupulo], ['Cuerpo', f.cuerpo], ['Malta', f.malta], ['Dulzor', f.dulzor], ['Tostado', f.tostado], ['Fruta', f.frutal]]} /><dl className="facts"><Fact k="Densidad inicial" v={fmt(s.og * 1000, 0)} /><Fact k="Densidad final" v={fmt(s.fg * 1000, 0)} /></dl></section></div>
     <div><Mas title="Cuánto puede variar"><Fiable r={r} s={s} /></Mas>
-    {style && <Mas title="¿Encaja en su estilo?"><Pick label="Estilo" value={style.id} options={[...STYLES].sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name] as const)} onChange={styleId => edit(q => ({ ...q, styleId }))} /><Margen k="Alcohol" v={s.abv} r={style.abv} d={1} u=" %" /><Margen k="Amargor" v={s.ibu} r={style.ibu} d={0} u=" IBU" /><Margen k="Color" v={s.ebc} r={style.ebc} d={0} u=" EBC" /><Margen k="Densidad inicial" v={s.og * 1000} r={[style.og[0] * 1000, style.og[1] * 1000]} d={0} /><Margen k="Densidad final" v={s.fg * 1000} r={[style.fg[0] * 1000, style.fg[1] * 1000]} d={0} /></Mas>}
+    {style && <Mas title="¿Encaja en su estilo?"><Pick label="Estilo" value={style.id} options={opcionesEstilo(STYLES)} onChange={styleId => edit(q => ({ ...q, styleId }), true)} /><Margen k="Alcohol" v={s.abv} r={style.abv} d={1} u=" %" /><Margen k="Amargor" v={s.ibu} r={style.ibu} d={0} u=" IBU" /><Margen k="Color" v={s.ebc} r={style.ebc} d={0} u=" EBC" /><Margen k="Densidad inicial" v={s.og * 1000} r={[style.og[0] * 1000, style.og[1] * 1000]} d={0} /><Margen k="Densidad final" v={s.fg * 1000} r={[style.fg[0] * 1000, style.fg[1] * 1000]} d={0} /></Mas>}
     <Mas title="Quiero un alcohol y un amargor concretos"><div className="grid"><label>Alcohol, %<Num value={abv} min={1} max={14} onChange={setAbv} /></label><label>Amargor, IBU<Num value={ibu} d={0} max={150} onChange={setIbu} /></label><button type="button" className="blue" disabled={s.og <= 1.001} onClick={() => { edit(q => tidy(fitTargets(q, { abv, ibu }, tune))); say('Maltas y lúpulos ajustados. Puedes deshacerlo.') }}>Ajustar la receta</button></div></Mas>
     <Mas title="Los pasos por escrito"><ol>{steps.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ol><button type="button" className="ghost" onClick={copy}>Copiar los pasos</button></Mas>
     <Mas title="Datos técnicos"><dl className="facts"><Fact k="Rendimiento" v={fmt(s.mash.efficiency * 100, 0) + ' %'} /><Fact k="Antes de hervir" v={fmt(s.boil.pre) + ' L a ' + fmt(s.boil.preGravity * 1000, 0)} /><Fact k="Atenuación" v={fmt(s.attenuation * 100, 0) + ' %'} /><Fact k="Calorías, 33 cl" v={fmt(s.kcal, 0)} /><Fact k="Espuma" v={fmt(s.sensory.foam) + ' de 10'} /><Fact k="Mejor antes de" v={s.sensory.shelfWeeks + ' semanas'} /></dl></Mas></div></div>
@@ -147,6 +150,13 @@ export default function Brew() {
   // cada paso empieza por arriba
   useLayoutEffect(() => { if (primera.current) { primera.current = false; return } cuerpo.current?.scrollTo(0, 0); vista.current?.scrollTo(0, 0); scrollTo(0, 0) }, [paso])
   const litros = (b: number) => edit(q => { const k = b / q.batchL; return { ...q, batchL: b, grains: q.grains.map(g => ({ ...g, kg: g.kg * k })), hops: q.hops.map(h => ({ ...h, g: h.g * k })) } }), medio = (x: [number, number]) => (x[0] + x[1]) / 2
+  // Solo el vaso de Estilo usa la referencia. Comparaciones, guardado y proceso conservan la simulación.
+  const [misMaltas, verMaltas] = useState(false)
+  const enVaso = useStore(x => x.cam === 4 && x.p === null)
+  useLayoutEffect(() => verMaltas(false), [paso, r.styleId])
+  const comparar = paso === 0 && enVaso && style?.ebc[1] > 0
+  const ebcEstilo = comparar && !misMaltas ? medio(style.ebc) : null
+  const vistaVaso = useMemo(() => ebcEstilo === null ? s : { ...s, ebc: ebcEstilo, hex: ebcToHex(ebcEstilo) }, [s, ebcEstilo])
   const suyos = [new Set(r.grains.map(g => g.item.id)), null, new Set(r.hops.map(h => h.item.id)), new Set([r.yeast.item.id]), null], etapa = STAGES[paso - 1], avisos = s.notices.filter(n => n.level !== 'nota'), mios = etapa ? avisos.filter(n => n.stage === etapa.id) : []
   const ajustar = (t: { abv: number; ibu: number }) => { edit(q => tidy(fitTargets(q, t, tune)), true); say('Cantidades ajustadas. Puedes deshacerlo.') }
   const partes = <ul className="partes">{STAGES.map((x, k) => { const f = faltan.filter(q => suyos[k]?.has(q.id)), n = avisos.find(q => q.stage === x.id); return <li key={x.id}><button type="button" onClick={() => irPaso(k + 1)}><b>{x.tab}</b><span>{lineas[k]}</span>{f.length > 0 && <small className="lack">Te falta {f.map(q => q.t).join(' y ')}</small>}{n && <small className="ojo">{n.text}</small>}<em>Cambiar</em></button></li> })}</ul>
@@ -160,7 +170,7 @@ export default function Brew() {
     </div>
     <ol id="lista-pasos" className={'pasos' + (mostrarPasos ? ' desplegados' : '')} aria-label="Pasos de la receta">{PASOS.map((n, k) => <li key={n} className={k < paso ? 'hecho' : ''}><button type="button" aria-current={k === paso ? 'step' : undefined} disabled={sinMalta && k > 1} onClick={() => { desplegar(false); irPaso(k) }}><b>{k < paso ? '✓' : k + 1}</b><span>{n}</span></button></li>)}</ol>
     <div className="work"><div className="panel"><div className="cuerpo" ref={cuerpo} tabIndex={-1}><small className="cual">Paso {paso + 1} de 7 · {PASOS[paso]}</small><h2 className="pregunta">{PREGUNTAS[paso]}</h2>
-        {paso === 0 && <><p>El estilo te servirá de guía. Puedes cambiarlo después.</p><div className="items"><div className="item"><Pick label="Estilo" value={style?.id ?? ''} options={[...STYLES].sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name] as const)} onChange={styleId => edit(q => ({ ...q, styleId }))} />{style && <ul className="rasgos"><li><b>{fmt(style.abv[0])} a {fmt(style.abv[1])} %</b><span>de alcohol</span></li><li><b>{cap(palabraAmargor(medio(style.ibu)))}</b><span>{fmt(style.ibu[0], 0)} a {fmt(style.ibu[1], 0)} IBU</span></li><li><b><i style={{ background: ebcToHex(medio(style.ebc)) }} />{cap(palabraColor(medio(style.ebc)))}</b><span>de color</span></li></ul>}</div><div className="item"><Slider botones label="Cuántos litros" value={r.batchL} min={5} max={Math.max(28, Math.round(r.equipment.fermenterL * 1.1))} unit="L" onChange={litros} hint={`Unas ${fmt(r.batchL / 0.33 * 0.94, 0)} botellas de 33 cl. En tu fermentador caben ${fmt(r.equipment.fermenterL, 0)} L.`} /></div></div><p className="tip">¿No sabes qué ingredientes poner? <button type="button" className="enlace" onClick={() => set({ view: 'disenar' })}>Que me los proponga Brau meister</button></p></>}
+        {paso === 0 && <><p>El vaso muestra el color típico del estilo. En el siguiente paso lo calcularé con tus maltas.</p><div className="items"><div className="item"><Pick label="Estilo" value={style?.id ?? ''} options={opcionesEstilo(STYLES)} onChange={styleId => edit(q => ({ ...q, styleId }), true)} />{style && <ul className="rasgos"><li><b>{fmt(style.abv[0])} a {fmt(style.abv[1])} %</b><span>de alcohol</span></li><li><b>{cap(palabraAmargor(medio(style.ibu)))}</b><span>{fmt(style.ibu[0], 0)} a {fmt(style.ibu[1], 0)} IBU</span></li><li><b><i style={{ background: ebcToHex(medio(style.ebc)) }} />{cap(palabraColor(medio(style.ebc)))}</b><span>de color</span></li></ul>}</div><div className="item"><Slider botones label="Cuántos litros" value={r.batchL} min={5} max={Math.max(28, Math.round(r.equipment.fermenterL * 1.1))} unit="L" onChange={litros} hint={`Unas ${fmt(r.batchL / 0.33 * 0.94, 0)} botellas de 33 cl. En tu fermentador caben ${fmt(r.equipment.fermenterL, 0)} L.`} /></div></div><p className="tip">¿No sabes qué ingredientes poner? <button type="button" className="enlace" onClick={() => set({ view: 'disenar' })}>Que me los proponga Brau meister</button></p></>}
         {etapa && <><p>{etapa.text}</p>
           {mios.length > 0 && <div className="notices" role="status">{mios.slice(0, 3).map(n => <div key={n.text} className={n.level}><b>{n.text}</b><span>{n.fix}</span></div>)}</div>}
           <Paso r={r} s={s} stage={paso - 1} objetivo={<>
@@ -183,11 +193,11 @@ export default function Brew() {
       </div>
       <div className="look" ref={vista} tabIndex={-1}>
         <div className="visual-receta">
-          <Previsto r={r} s={s} estilo={style?.name ?? r.name} />
-          <EscenaAmpliable><Suspense fallback={<p className="no3d">Montando la cervecería…</p>}><Scene r={r} s={s} /></Suspense></EscenaAmpliable>
+          <Previsto r={r} s={vistaVaso} estilo={style?.name ?? r.name} muestra={comparar ? { estilo: !misMaltas, cambiar: () => verMaltas(v => !v) } : undefined} />
+          <EscenaAmpliable><Suspense fallback={<p className="no3d">Montando la cervecería…</p>}><Scene r={r} s={vistaVaso} referencia={ebcEstilo !== null} /></Suspense></EscenaAmpliable>
         </div>
         <Player r={r} s={s} />
-        {style && !sinMalta && <div className="encaje"><b>Frente a una {style.name}</b><Margen k="Alcohol" v={s.abv} r={style.abv} d={1} u=" %" /><Margen k="Amargor" v={s.ibu} r={style.ibu} d={0} u=" IBU" /><Margen k="Color" v={s.ebc} r={style.ebc} d={0} u=" EBC" /></div>}
+        {style && !sinMalta && <div className="encaje"><b>Tu receta frente a una {style.name}</b><Margen k="Alcohol" v={s.abv} r={style.abv} d={1} u=" %" /><Margen k="Amargor" v={s.ibu} r={style.ibu} d={0} u=" IBU" /><Margen k="Color" v={s.ebc} r={style.ebc} d={0} u=" EBC" /></div>}
         <button type="button" className="enlace ver-prevision" onClick={() => enfocar(cuerpo.current)}>Volver a la receta</button>
       </div>
     </div>

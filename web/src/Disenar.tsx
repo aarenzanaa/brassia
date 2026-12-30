@@ -1,6 +1,6 @@
 import { lazy, Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { ajustePara, disenar, ebcToHex, gastosFijos, toRecipe, type Datos, type Propuesta } from '../../engine/src/index'
-import { enfocar, EscenaAmpliable, Icono, Modos, Prevision, useCambioReceta } from './Elaborar'
+import { enfocar, EscenaAmpliable, Icono, Modos, opcionesEstilo, Prevision, useCambioReceta } from './Elaborar'
 import { fichas, tinte } from './graficos'
 import { abrirSuelta, get, say, set, useAprendido, useCatalog, useStock, useStore, useStyles } from './store'
 import { Back, day, fmt, Mas, Pick, Slider } from './ui'
@@ -58,7 +58,7 @@ export default function Disenar() {
     <div className="amedida">
       <section className="pedido" ref={pedido} tabIndex={-1}>
         <h1>¿Cómo la quieres?</h1>
-        <Pick label="Estilo" value={p.id} options={[...STY].sort((x, y) => x.name.localeCompare(y.name)).map(x => [x.id, x.name] as const)} onChange={id => { const s = STY.find(x => x.id === id)!; put({ id, abv: medio(s.abv, 1), ibu: medio(s.ibu), ebc: Math.max(4, medio(s.ebc)) }) }} />
+        <Pick label="Estilo" value={p.id} options={opcionesEstilo(STY)} onChange={id => { const s = STY.find(x => x.id === id)!; put({ id, abv: medio(s.abv, 1), ibu: medio(s.ibu), ebc: Math.max(4, medio(s.ebc)) }) }} />
         <Nivel t="Fuerza" v={p.abv} ops={FUERZA} on={abv => put({ abv })} /><Nivel t="Amargor" v={p.ibu} ops={AMARGOR} on={ibu => put({ ibu })} /><Nivel t="Color" v={p.ebc} ops={COLOR} color on={ebc => put({ ebc })} /><Slider botones label="Litros" value={p.litros} min={5} max={Math.max(28, Math.round(equipo.fermenterL * 0.9))} unit="L" onChange={litros => put({ litros })} />
         <label className="check"><input type="checkbox" checked={p.solo} onChange={e => put({ solo: e.target.checked })} />Solo con lo que tengo en el almacén</label><Mas title="Afinar con números"><Slider botones label="Alcohol" value={p.abv} min={2} max={12} step={0.1} d={1} unit="%" onChange={abv => put({ abv })} /><Slider botones label="Amargor" value={p.ibu} min={5} max={100} unit="IBU" onChange={ibu => put({ ibu })} /><Slider botones label="Color" value={p.ebc} min={4} max={120} unit="EBC" onChange={ebc => put({ ebc })} /></Mas>
         <div className="ir-propuesta">

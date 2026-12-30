@@ -38,10 +38,7 @@ export function Slider({ label, value, min, max, step = 1, unit = '', d = 0, onC
   </div>
     <input id={id} type="range" min={low} max={top} step={step} value={value} style={{ '--k': `${(value - low) / (top - low || 1) * 100}%` } as React.CSSProperties} onChange={e => onChange(Number(e.target.value))} />{aviso && <small role="alert" className="lack">{aviso}</small>}{hint && <small>{hint}</small>}</div>
 }
-export function Pick<T extends string>({ label, value, options, onChange, bare }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; bare?: boolean }) {
-  const id = useId()
-  return <div className="pick">{!bare && <label htmlFor={id}>{label}</label>}<select id={id} aria-label={bare ? label : undefined} value={value} onChange={e => onChange(e.target.value as T)}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></div>
-}
+export { Pick } from './Pick'
 export const Bars = ({ rows, max = 10, d = 1, color }: { rows: [string, number][]; max?: number; d?: number; color?: string }) =>
   <div className="bars">{rows.map(([n, v]) => <div key={n}><span>{n}</span><span className="track"><span style={{ width: `${Math.min(100, v / max * 100)}%`, background: color }} /></span><b>{fmt(v, d)}</b></div>)}</div>
 

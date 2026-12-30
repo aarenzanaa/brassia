@@ -7,6 +7,14 @@ test.beforeEach(async ({ page }, t) => { if (!t.title.startsWith('se estrena') &
 test.afterEach(() => expect(fallos).toEqual([]))
 const ir = async (page, h) => { await page.goto(`${s.base}/#${h}`); await page.reload() }
 
+async function elegirEstilo(page, nombre) {
+  const campo = page.getByRole('combobox', { name: 'Estilo' })
+  await campo.click()
+  await campo.fill(nombre)
+  await page.getByRole('option', { name: nombre, exact: true }).click()
+  await expect(campo).toHaveValue(nombre)
+}
+
 test('se estrena con el ejemplo', async ({ page, isMobile }) => {
   await ir(page, 'inicio'); const ya = await page.getByText('cervecería de ejemplo').count()
   if (!ya) await page.getByRole('button', { name: /Con un ejemplo/ }).click()
@@ -16,7 +24,7 @@ test('se estrena con el ejemplo', async ({ page, isMobile }) => {
 })
 test('una receta nueva se hace paso a paso', async ({ page }) => {
   await ir(page, 'elegir'); await page.getByRole('button', { name: /paso a paso/ }).click(); const h = page.locator('.pregunta'), sigue = () => page.getByRole('button', { name: /^Siguiente/ }).click()
-  await expect(h).toHaveText('¿Qué cerveza quieres hacer?'); await page.getByLabel('Estilo').selectOption({ label: 'American IPA' }); await sigue()
+  await expect(h).toHaveText('¿Qué cerveza quieres hacer?'); await elegirEstilo(page, 'American IPA'); await sigue()
   await expect(h).toHaveText('¿Qué maltas lleva?'); await page.getByLabel('Kilos', { exact: true }).first().fill('1'); await expect(page.getByText('Alcohol: te quedas corto')).toBeVisible(); await page.getByRole('button', { name: 'Ajustar los kilos' }).click(); await expect(page.getByText('Alcohol: vas bien')).toBeVisible(); await sigue()
   await expect(h).toHaveText(/maceras/); await sigue(); await expect(h).toHaveText(/lúpulos/); await page.getByRole('button', { name: 'Atrás' }).click(); await expect(h).toHaveText(/maceras/); await sigue(); await sigue()
   await expect(h).toHaveText(/levadura/); await sigue(); await expect(h).toHaveText(/gas/); await sigue(); await expect(h).toHaveText('Tu receta está lista'); await expect(page.getByRole('button', { name: 'Empezar a elaborar' })).toBeVisible()
@@ -25,7 +33,7 @@ test('todas las pantallas caben a lo ancho', async ({ page }) => {
   for (const h of ['inicio', 'elegir', 'hacer', 'disenar', 'probar', 'grifo', 'cervezas', 'almacen', 'calculadoras', 'equipo', 'copias', 'tablas', 'mas']) { await ir(page, h); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForTimeout(400); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0) }
 })
 test('de la receta a medida al día de elaboración y a la fermentación', async ({ page }) => {
-  await ir(page, 'disenar'); await page.getByLabel('Estilo').selectOption({ label: 'American IPA' }); await page.locator('.opcion').first().getByRole('button', { name: 'Usar esta receta' }).click(); await expect(page.locator('.title input')).toHaveValue(/American IPA/)
+  await ir(page, 'disenar'); await elegirEstilo(page, 'American IPA'); await page.locator('.opcion').first().getByRole('button', { name: 'Usar esta receta' }).click(); await expect(page.locator('.title input')).toHaveValue(/American IPA/)
   await page.clock.install(); await page.getByRole('button', { name: 'Empezar a elaborar' }).click()
   const h = page.locator('.ahora h2'), sigue = async () => { await page.locator('.ahora .nextprev .blue').click(); await page.clock.runFor(600) }
   await expect(h).toHaveText(/muele/); await sigue(); await sigue(); await expect(h).toHaveText(/Macera/); await page.getByRole('button', { name: 'Empezar la cuenta' }).click(); await page.clock.runFor(61 * 60000); await expect(page.locator('.reloj')).toHaveClass(/fin/)
@@ -152,4 +160,53 @@ test('previsión, cantidades y ajuste reversible del estilo', async ({ page, isM
   await expect(page.locator('.escena-receta')).toHaveClass(/ampliada/)
   await page.getByRole('button', { name: 'Reducir', exact: true }).click()
   await expect(page.locator('.escena-receta')).not.toHaveClass(/ampliada/)
+})
+
+test('el vaso compara el estilo con las maltas sin alterar la receta', async ({ page }) => {
+  await ir(page, 'elegir')
+  await page.getByRole('button', { name: /Crear paso a paso/ }).click()
+  const color = page.locator('.look .prevision dd').last(), receta = page.locator('.encaje .margen b').last()
+  const original = await receta.innerText()
+  await elegirEstilo(page, 'German Pils')
+  await expect(color).toContainText('6 EBC')
+  const muestra = () => color.locator('i').evaluate(e => e.style.backgroundColor)
+  const clara = await muestra()
+  await elegirEstilo(page, 'Irish Stout')
+  await expect(color).toContainText('64 EBC')
+  await expect(color).toContainText('negra')
+  expect(await muestra()).not.toBe(clara)
+  await expect(receta).toHaveText(original)
+  await page.getByRole('button', { name: 'Ver mis maltas' }).click()
+  await expect(color).toContainText(original)
+  await page.getByRole('button', { name: 'Ver el estilo' }).click()
+  await expect(color).toContainText('64 EBC')
+  await page.locator('.avanzar').click()
+  await expect(color).toContainText(original)
+  await expect(page.getByRole('combobox', { name: 'Malta' })).toHaveCount(1)
+})
+
+test('los selectores permiten filtrar sin tildes, cancelar y elegir con el teclado', async ({ page }) => {
+  await ir(page, 'elegir')
+  await page.getByRole('button', { name: /Crear paso a paso/ }).click()
+  const estilo = page.getByRole('combobox', { name: 'Estilo' })
+  const antes = await estilo.inputValue()
+  await estilo.click()
+  await estilo.fill('sin coincidencias')
+  await expect(page.getByText(/Sin resultados/)).toBeVisible()
+  await estilo.press('Escape')
+  await expect(estilo).toHaveValue(antes)
+  await estilo.click()
+  await estilo.fill('kolsch')
+  await expect(page.getByRole('option')).toHaveText('Kölsch')
+  await estilo.press('Enter')
+  await expect(estilo).toHaveValue('Kölsch')
+  await page.locator('.avanzar').click()
+  const malta = page.getByRole('combobox', { name: 'Malta' })
+  await malta.click()
+  await malta.fill('caramelo')
+  const segunda = await page.getByRole('option').nth(1).innerText()
+  await malta.press('ArrowDown')
+  await malta.press('Enter')
+  await expect(malta).toHaveValue(segunda)
+  await expect(page.getByRole('listbox')).toHaveCount(0)
 })

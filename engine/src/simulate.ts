@@ -51,6 +51,13 @@ export function mashKinetics(steps: { temp: number; min: number }[], dp: number,
 const REF_FERMENTABLE = mashKinetics([{ temp: 66, min: 60 }], 100, 5.4).at(-1)!.fermentable
 
 /* ---------- Color ---------- */
+/** Morey, en EBC, para la simulación y las miniaturas de recetas. */
+export function colorReceta(r: Recipe) {
+  const postBoil = r.batchL + r.equipment.kettleLoss
+  const mcu = sum(r.grains, g => g.kg * 2.20462 * (g.item.ebc / 1.97 + 0.76) / 1.3546) / (postBoil / 3.78541)
+  return mcu > 0 ? 1.4922 * mcu ** 0.6859 * 1.97 * (1 + 0.0006 * (r.boil.min - 60)) : 0
+}
+
 export function ebcToHex(ebc: number) {
   const srm = clamp(ebc / 1.97, 0.5, 50)
   const stops: [number, number, number, number][] = [
@@ -184,8 +191,7 @@ export function simulate(r: Recipe, tune: Tuning = NO_TUNING) {
   for (const k of Object.keys(aroma) as (keyof typeof aroma)[])
     aroma[k] = clamp(10 * (1 - Math.exp(-sum(r.hops, h => hopOil[r.hops.indexOf(h)] * h.item.aroma[k] / 10) * fade / 38)), 0, 10)
 
-  const mcu = sum(r.grains, g => g.kg * 2.20462 * (g.item.ebc / 1.97 + 0.76) / 1.3546) / (postBoil / 3.78541)
-  const ebc = mcu > 0 ? 1.4922 * mcu ** 0.6859 * 1.97 * (1 + 0.0006 * (r.boil.min - 60)) : 0
+  const ebc = colorReceta(r)
   const pilsShare = totalKg ? sum(mashed.filter(g => g.item.group === 'base' && g.item.ebc < 4.5), g => g.kg) / totalKg : 0
   if (pilsShare > 0.5 && r.boil.min < 60) warn('aviso', 'hervido', 'Mucha malta Pilsen y hervido corto: puede quedar sabor a maíz cocido (DMS).', 'Hierve al menos 60 minutos, mejor 75–90.')
   for (const h of r.hops) if (h.use === 'hervido' && h.min > r.boil.min) warn('nota', 'hervido', `${h.item.name} está a ${h.min} min, más que el hervido.`, `Se calcula como si entrase al inicio, a ${r.boil.min} min.`)

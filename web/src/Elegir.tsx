@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { notaMedia } from '../../engine/src/index'
+import { colorReceta, ebcToHex, notaMedia } from '../../engine/src/index'
 import { useRepetibles, tinte } from './graficos'
 import { catasDe } from './Seguimiento'
 import { nueva, openRecipe, set, useStock, useStore } from './store'
@@ -53,7 +53,7 @@ export default function Elegir() {
     </div>
     {sims.length > 0 && <section className="block"><h2>Tus recetas guardadas</h2>
       <ul className="botes">{sims.map(x => <li key={x.id}><button type="button" onClick={() => abrir(x.id)}>
-        <VasoReceta hex="#f7bd1a" />
+        <VasoReceta hex={ebcToHex(colorReceta(x.data))} />
         <div><b>{x.data.name}</b><span>{fmt(x.data.batchL, 0)} L, {x.data.grains.length} {x.data.grains.length === 1 ? 'malta' : 'maltas'} y {x.data.hops.length} {x.data.hops.length === 1 ? 'lúpulo' : 'lúpulos'}</span></div>
         <Icono nombre="abrir" />
       </button></li>)}</ul>

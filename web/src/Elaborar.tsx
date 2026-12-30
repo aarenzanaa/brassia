@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Recipe, Result } from '../../engine/src/index'
+import { ebcToHex, type Recipe, type Result, type Style } from '../../engine/src/index'
 import { get, recuperarBorrador, reservarBorrador, set, useStore } from './store'
 import { fmt, palabraAmargor, palabraColor } from './ui'
 
@@ -65,8 +65,11 @@ export function Modos({ aMedida = false }: { aMedida?: boolean }) {
   </div>
 }
 
-export function Prevision({ r, s, estilo, etiqueta = 'Previsión', margen }: {
-  r: Recipe; s: Result; estilo: string; etiqueta?: string; margen?: string
+export const opcionesEstilo = (estilos: Style[]) => [...estilos].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  .map(x => [x.id, x.name, x.ebc[1] > 0 ? ebcToHex((x.ebc[0] + x.ebc[1]) / 2) : undefined] as const)
+
+export function Prevision({ r, s, estilo, etiqueta = 'Previsión', margen, muestra }: {
+  r: Recipe; s: Result; estilo: string; etiqueta?: string; margen?: string; muestra?: { estilo: boolean; cambiar: () => void }
 }) {
   return <section className="prevision" aria-label="Cómo saldrá">
     <small>{etiqueta} · {fmt(r.batchL, 0)} L</small>
@@ -74,7 +77,9 @@ export function Prevision({ r, s, estilo, etiqueta = 'Previsión', margen }: {
     <dl>
       <div><dt>Alcohol</dt><dd>{fmt(s.abv)} %{margen && <small>{margen}</small>}</dd></div>
       <div><dt>Amargor</dt><dd>{fmt(s.ibu, 0)} IBU<small>{palabraAmargor(s.ibu)}</small></dd></div>
-      <div><dt>Color</dt><dd><i style={{ background: s.hex }} />{fmt(s.ebc, 0)} EBC<small>{palabraColor(s.ebc)}</small></dd></div>
+      <div><dt>{muestra ? (muestra.estilo ? 'Color del estilo' : 'Color de tus maltas') : 'Color'}</dt><dd><i style={{ background: s.hex }} />{fmt(s.ebc, 0)} EBC<small>{palabraColor(s.ebc)}</small>
+        {muestra && <button className="comparar-color" type="button" onClick={muestra.cambiar}>{muestra.estilo ? 'Ver mis maltas' : 'Ver el estilo'}</button>}
+      </dd></div>
     </dl>
   </section>
 }
