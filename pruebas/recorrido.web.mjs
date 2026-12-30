@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { arrancar } from './servidor.mjs'
 let s, fallos
 test.beforeAll(async () => { s = await arrancar(8198) }); test.afterAll(() => s.parar())
-test.beforeEach(({ page }) => { fallos = []; page.on('pageerror', e => fallos.push(String(e))); page.on('console', m => m.type() === 'error' && fallos.push(m.text())) })
+// si una prueba falla, el servidor se reinicia vacío: las demás vuelven a cargar el ejemplo
+test.beforeEach(async ({ page }, t) => { if (!t.title.startsWith('se estrena') && !(await (await fetch(s.base + '/api/todo')).json()).datos.recetas.length) await fetch(s.base + '/api/inicio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"conEjemplo":true}' }); fallos = []; page.on('pageerror', e => fallos.push(String(e))); page.on('console', m => m.type() === 'error' && fallos.push(m.text())) })
 test.afterEach(() => expect(fallos).toEqual([]))
 const ir = async (page, h) => { await page.goto(`${s.base}/#${h}`); await page.reload() }
 
@@ -11,7 +12,14 @@ test('se estrena con el ejemplo', async ({ page }) => {
   if (!ya) await page.getByRole('button', { name: /Con un ejemplo/ }).click()
   await expect(page.getByRole('heading', { name: 'Tu cervecería' })).toBeVisible(); await expect(page.getByText('fermentando').first()).toBeVisible()
   await page.getByRole('button', { name: /Hacer cerveza/ }).click(); await page.getByRole('button', { name: /Citra a secas/ }).click(); await expect(page.locator('.title input')).toHaveValue('Citra a secas')
-  await page.getByRole('button', { name: /^Maltas/ }).click(); await page.getByLabel('Kilos', { exact: true }).first().fill('5'); await expect(page.getByRole('button', { name: 'Guardar receta' })).toBeVisible(); await page.getByRole('button', { name: 'Cómo saldrá' }).click(); await expect(page.getByText('Se parece sobre todo')).toBeVisible()
+  await page.locator('.partes').getByRole('button', { name: /^Maltas/ }).click(); await page.getByLabel('Kilos', { exact: true }).first().fill('5'); await expect(page.getByRole('button', { name: 'Guardar receta' })).toBeVisible(); await page.locator('.pasos').getByRole('button', { name: /Resumen/ }).click(); await expect(page.getByText('Se parece a una')).toBeVisible()
+})
+test('una receta nueva se hace paso a paso', async ({ page }) => {
+  await ir(page, 'elegir'); await page.getByRole('button', { name: /paso a paso/ }).click(); const h = page.locator('.pregunta'), sigue = () => page.getByRole('button', { name: /^Siguiente/ }).click()
+  await expect(h).toHaveText('¿Qué cerveza quieres hacer?'); await page.getByLabel('Estilo').selectOption({ label: 'American IPA' }); await sigue()
+  await expect(h).toHaveText('¿Qué maltas lleva?'); await page.getByLabel('Kilos', { exact: true }).first().fill('1'); await expect(page.getByText('Alcohol: te quedas corto')).toBeVisible(); await page.getByRole('button', { name: 'Ajustar los kilos' }).click(); await expect(page.getByText('Alcohol: vas bien')).toBeVisible(); await sigue()
+  await expect(h).toHaveText(/maceras/); await sigue(); await expect(h).toHaveText(/lúpulos/); await page.getByRole('button', { name: 'Atrás' }).click(); await expect(h).toHaveText(/maceras/); await sigue(); await sigue()
+  await expect(h).toHaveText(/levadura/); await sigue(); await expect(h).toHaveText(/gas/); await sigue(); await expect(h).toHaveText('Tu receta está lista'); await expect(page.getByRole('button', { name: 'Empezar a elaborar' })).toBeVisible()
 })
 test('todas las pantallas caben a lo ancho', async ({ page }) => {
   for (const h of ['inicio', 'elegir', 'hacer', 'disenar', 'probar', 'grifo', 'cervezas', 'almacen', 'calculadoras', 'equipo', 'copias', 'tablas', 'mas']) { await ir(page, h); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForTimeout(400); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0) }
@@ -58,9 +66,8 @@ test('desde la ficha de Inicio se puede cortar, continuar y vaciar el mismo vaso
 test('desde la receta se sirve al instante con movimiento reducido y se puede cambiar de grifo', async ({ page }) => {
   await ir(page, 'hacer')
   const boton = name => page.getByRole('button', { name, exact: true })
-  await expect(page.locator('.scene .foto.fuera')).toBeAttached({ timeout: 30000 })
+  await page.locator('.scene').scrollIntoViewIfNeeded(); await expect(page.locator('.scene .foto.fuera')).toBeAttached({ timeout: 30000 })
   const nombre = await page.getByLabel('Nombre de la receta').inputValue()
-  await page.getByText('Más opciones', { exact: true }).click()
   await boton('Verla en el grifo').click()
   await expect(page.locator('.grifo h1')).toHaveText(nombre)
   await expect(page.locator('.barra .foto.fuera')).toBeAttached({ timeout: 30000 })

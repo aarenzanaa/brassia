@@ -6,7 +6,7 @@ Una web para hacer cerveza en casa. Funciona en tu propio ordenador y tus datos 
 
 ![Página de inicio](docs/inicio.webp)
 
-- **Antes:** calcula cómo saldrá una receta, con su margen de error, o te propone una a medida con lo que tienes en el almacén.
+- **Antes:** te guía para crear la receta en 7 pasos y te dice si vas bien para el estilo que buscas. También puede proponerte una con lo que tienes en el almacén.
 - **El día de elaboración:** te guía paso a paso, con cronómetros y avisos para cada lúpulo. Si te desvías, te dice cómo corregirlo.
 - **Después:** sigue la fermentación, te dice cuándo embotellar, guarda tus catas y cambia la receta según lo que opinéis.
 - **Siempre:** almacén, costes, calculadoras y tu cerveza servida de un grifo en 3D.
@@ -16,7 +16,7 @@ La primera vez puedes empezar de cero, con tus datos o con una cervecería de ej
 <details>
 <summary><b>Más capturas</b></summary>
 
-![Una receta, con todas sus partes en una sola pantalla](docs/receta.webp)
+![Una receta paso a paso, con lo que pide el estilo y cómo va quedando](docs/receta.webp)
 
 ![Cronómetro del hervido, con los avisos de cada lúpulo](docs/dia.webp)
 

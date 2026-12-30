@@ -18,10 +18,10 @@ App de Álvaro para llevar y predecir sus elaboraciones de cerveza. Habla en esp
 - `docker compose up -d --build --wait`
 
 ## Aspecto
-Blanco, azul marino y amarillo; IBM Plex Sans. El azul es para lo interactivo y el amarillo para la acción principal y lo que pide atención. El rojo, solo para errores, borrar y lo que falta. Nada de tonos pastel por sección. Las variables están al principio de `styles.css` y la identidad, al final.
+Blanco, azul marino y amarillo; IBM Plex Sans. El azul es para lo interactivo y el amarillo para la acción principal y lo que pide atención. El rojo, solo para errores, borrar y lo que falta. Nada de tonos pastel por sección. El icono se dibuja con `web/texturas/icono.py`. Las variables están al principio de `styles.css` y la identidad, al final.
 
 ## Navegación
-Cinco secciones: Inicio, Elaborar (`Elegir.tsx`, y de ahí receta, a medida y día de elaboración), Cervezas (ficha, grifo y estadísticas), Almacén y Más. Una acción principal por pantalla, palabras antes que cifras técnicas y lo secundario plegado con `Mas`. Antes de añadir una entrada al menú, busca dónde encaja en estas cinco.
+Cinco secciones: Inicio, Elaborar (`Elegir.tsx`, y de ahí receta, a medida y día de elaboración), Cervezas (ficha, grifo y estadísticas), Almacén y Más. La receta es un asistente de 7 pasos (`Brew.tsx`, `irPaso` y `pasoDe` en `store.ts`): una pregunta por paso y la vista previa al lado; una receta ya hecha se abre por el resumen. Una acción principal por pantalla y palabras junto a las cifras técnicas. Usa todo el ancho y enseña los datos útiles; pliega con `Mas` solo lo que casi nadie toca. Antes de añadir una entrada al menú, busca dónde encaja en estas cinco.
 
 ## Reglas
 - El día de elaboración en marcha se guarda en `ajustes` (clave `jornada`) y se comparte entre pantallas: gana el cambio con `mod` más alto.

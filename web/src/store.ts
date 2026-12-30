@@ -4,11 +4,14 @@ import { aprender, ajustePara, catalogo, equipoDe, existencias, gastosFijos, NO_
 
 export type View = 'elegir' | 'hoy' | 'disenar' | 'grifo' | 'inicio' | 'hacer' | 'probar' | 'cervezas' | 'almacen' | 'mas' | 'calculadoras' | 'equipo' | 'copias' | 'tablas'
 export const STAGES: { id: Stage; tab: string; text: string }[] = [
-  { id: 'molienda', tab: 'Maltas', text: 'Dan el alcohol y el color.' },
-  { id: 'macerado', tab: 'Macerado', text: 'Más caliente, más cuerpo. Más fresco, más alcohol.' },
-  { id: 'hervido', tab: 'Hervido y lúpulos', text: 'El lúpulo que entra pronto amarga; el que entra al final da aroma.' },
-  { id: 'fermentacion', tab: 'Fermentación', text: 'La levadura convierte el azúcar en alcohol.' },
-  { id: 'vaso', tab: 'Embotellado', text: 'Decide cuánto gas quieres.' }]
+  { id: 'molienda', tab: 'Maltas', text: 'La malta pone el azúcar que luego será alcohol, y también el color. Lo normal es una base clara y un poco de otra para dar carácter.' },
+  { id: 'macerado', tab: 'Macerado', text: 'Es dejar la malta en agua caliente para sacarle el azúcar. La temperatura decide si queda seca o con cuerpo.' },
+  { id: 'hervido', tab: 'Lúpulos', text: 'El lúpulo da amargor si hierve mucho rato y aroma si entra al final.' },
+  { id: 'fermentacion', tab: 'Levadura', text: 'La levadura convierte el azúcar en alcohol y gas. Cada una trabaja bien en su temperatura.' },
+  { id: 'vaso', tab: 'Embotellado', text: 'El azúcar que añades al embotellar hace las burbujas.' }]
+/** Pasos del asistente: estilo, las cinco etapas y el resumen */
+export const pasoDe = (s: { ini: boolean; fin: boolean; stage: number }) => s.ini ? 0 : s.fin ? 6 : s.stage + 1
+export const irPaso = (k: number) => { if (k <= 0) set({ ini: true, fin: false, stage: 0, cam: 4, p: null, playing: false }); else if (k >= 6) set({ ini: false, fin: true, cam: 4, p: null, playing: false }); else goStage(k - 1) }
 export interface Simulacion { id: string; data: Recipe }
 export interface Importacion { nombre: string; fecha: string; report: { tabla: string; origen: string; leidas: number; importadas: number; huerfanas: number }[] }
 /** Un día de elaboración en marcha. Las horas van en milisegundos */
@@ -16,10 +19,10 @@ export interface Jornada { receta: Recipe; inicio: number; mod: number; paso: nu
 interface State {
   ready: boolean; error: string; datos: Datos; simulaciones: Simulacion[]; equipo: Equipment; equipos: Equipment[]; importacion: Importacion | null; base: string
   recipe: Recipe; recipeId: string; saved: Recipe | null; past: Recipe[]; future: Recipe[]
-  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; tira: number | null; fin: boolean; sucio: boolean; jornada: Jornada | null; ejemplo: boolean
+  view: View; stage: number; cam: number | null; p: number | null; playing: boolean; toast: string; brew: number | null; tira: number | null; fin: boolean; ini: boolean; sucio: boolean; jornada: Jornada | null; ejemplo: boolean
 }
 const KEY = 'brassia-borrador-2'
-export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: true, sucio: false, tira: null, stage: 0, cam: 4, p: null, playing: false, toast: '', brew: null } as unknown as State))
+export const useStore = create<State>()(() => ({ ready: false, error: '', past: [], future: [], saved: null, view: 'inicio', fin: true, ini: false, sucio: false, tira: null, stage: 0, cam: 4, p: null, playing: false, toast: '', brew: null } as unknown as State))
 export const { getState: get, setState: set } = useStore
 
 /* ---------- Servidor ---------- */
@@ -71,7 +74,7 @@ export const undo = () => { const s = get(), r = s.past.at(-1); last = 0; if (r)
 export const redo = () => { const s = get(), r = s.future[0]; last = 0; if (r) set({ recipe: r, future: s.future.slice(1), past: [...s.past, s.recipe] }) }
 let toastTimer = 0
 export const say = (toast: string, long = false) => { set({ toast }); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: '' }), long ? 7000 : 3200) }
-const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false, stage: 0, cam: 4, fin: true }) }
+const abrir = (recipe: Recipe, recipeId: string) => { last = 0; set({ recipe, recipeId, saved: recipe, past: [], future: [], p: null, playing: false, stage: 0, cam: 4, fin: true, ini: false }) }
 export function openRecipe(id: string) {
   const s = get()
   if (id[0] === 'r') { const r = s.datos.recetas.find(x => 'r' + x.id === id); if (r) abrir(toRecipe(s.datos, r, s.equipo), id) } else { const x = s.simulaciones.find(q => q.id === id); if (x) abrir(x.data, id) }
@@ -80,8 +83,10 @@ export function openRecipe(id: string) {
 export const abrirSuelta = (r: Recipe) => { abrir(r, ''); set({ saved: null }) }
 export function nueva() {
   const { datos, equipo } = get(), c = catalogo(datos), base = toRecipe(datos, { id: -1, nombre: 'Receta nueva', litros_despues: 20 } as Datos['recetas'][number], equipo, c)
-  const malt = c.fermentables.find(f => f.group === 'base'), styleId = datos.tipos_cerveza[0] ? 't' + datos.tipos_cerveza[0].id : 't1'
-  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], hops: c.hops[0] ? [{ item: c.hops[0], g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: null, fin: false, cam: 0 })
+  // de lo que hay en el almacén, aquello de lo que más queda
+  const hay = existencias(datos), mas = <T extends { id: string }>(xs: T[]) => [...xs].sort((a, b) => Math.max(0, hay.get(Number(b.id.slice(1)))?.quedan ?? 0) - Math.max(0, hay.get(Number(a.id.slice(1)))?.quedan ?? 0))[0] as T | undefined
+  const malt = mas(c.fermentables.filter(f => f.group === 'base')), lupulo = mas(c.hops), levadura = mas(c.yeasts), t = datos.tipos_cerveza.find(x => /american pale ale/i.test(x.nombre ?? '')) ?? datos.tipos_cerveza.find(x => /pale ale/i.test(x.nombre ?? '')) ?? datos.tipos_cerveza[0], styleId = t ? 't' + t.id : 't1'
+  abrir({ ...base, styleId, mash: { ...base.mash, sparge: 'lotes' }, grains: malt ? [{ item: malt, kg: 4.5 }] : [], ...(levadura ? { yeast: { ...base.yeast, item: levadura } } : {}), hops: lupulo ? [{ item: lupulo, g: 25, use: 'hervido', min: 60, form: 'pellet' }] : [] }, ''); set({ saved: null, fin: false, ini: true, cam: 4 })
 }
 /** Las elaboraciones no se tocan: al guardar un cambio sobre una se crea una simulación aparte */
 export const saveRecipe = () => intentar(async () => {
@@ -90,7 +95,7 @@ export const saveRecipe = () => intentar(async () => {
 }, 'Receta guardada')
 export const deleteSim = () => intentar(async () => { const s = get(); await api('simulaciones/' + s.recipeId, 'DELETE'); set({ simulaciones: s.simulaciones.filter(x => x.id !== s.recipeId) }); abrirPrimera() }, 'Receta borrada')
 export const saveEquipo = (e: Equipment) => intentar(async () => { await api('equipos/' + e.id, 'PUT', e); set({ equipo: e }); edit(r => ({ ...r, equipment: e })) }, 'Equipo guardado y puesto en la receta abierta')
-export const goStage = (i: number, cam = true) => { const s = get(); set({ stage: i, fin: false, playing: false, ...(cam ? { cam: i } : {}), ...(s.p !== null ? { p: i + 0.5 } : {}) }) }
+export const goStage = (i: number, cam = true) => { const s = get(); set({ stage: i, fin: false, ini: false, playing: false, ...(cam ? { cam: i } : {}), ...(s.p !== null ? { p: i + 0.5 } : {}) }) }
 
 /* ---------- Derivados de la base de datos ---------- */
 const memo = <A extends unknown[], R>(fn: (...a: A) => R) => { let k: A | null = null, v: R; return (...a: A) => { if (!k || a.some((x, i) => x !== k![i])) { v = fn(...a); k = a } return v } }

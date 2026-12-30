@@ -9,6 +9,8 @@ export function marcas(lo: number, hi: number, n = 4) { const raw = (hi - lo || 
 export const Cifra = ({ k, v, u, sub }: { k: string; v: ReactNode; u?: string; sub?: ReactNode }) => <div className="cifra"><span>{k}</span><b>{v}{u && <small> {u}</small>}</b>{sub && <em>{sub}</em>}</div>
 export const Tarjeta = ({ t, sub, children, ancho }: { t: string; sub?: ReactNode; children: ReactNode; ancho?: boolean }) => <section className={'tarjeta' + (ancho ? ' ancha' : '')}><h2>{t}</h2>{sub && <p className="note">{sub}</p>}{children}</section>
 
+/** Un vaso con el color real de la cerveza */
+export const Vaso = ({ hex }: { hex: string }) => <svg viewBox="0 0 44 64" aria-hidden="true"><path d="M5 12h34l-4 46a4 4 0 0 1-4 3.6H13A4 4 0 0 1 9 58Z" fill={hex} /><path d="M9 16h5l3 40h-4.5Z" fill="#fff" opacity=".28" /><path d="M3 14c-2-6 4-10 8-8 2-5 11-5 13-1 5-3 11-1 11 3 5 0 7 4 5 7-1 2-4 2-5 1-3 3-8 2-9 0-3 3-8 2-10 0-4 3-11 3-13-2Z" fill="#fff" stroke="#d5dbe5" strokeWidth="1.5" /></svg>
 /** Columnas con el valor encima */
 export function Columnas({ data, d = 0, u, label, h = 190 }: { data: { k: string; v: number | null; tip?: string }[]; d?: number; u: string; label: string; h?: number }) {
   const [ref, w] = useAncho(), [on, setOn] = useState<number | null>(null), max = Math.max(0.0001, ...data.map(x => x.v ?? 0)), slot = w / data.length, bw = Math.min(46, slot * 0.7), B = h - 26, Y = (v: number) => B - v / max * (B - 26)
