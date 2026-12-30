@@ -57,5 +57,5 @@ export default function Scene({ r, s }: { r: Recipe; s: Result }) {
   const over = [false, s.mash.volume > eq.mashTunL, s.boil.pre > eq.kettleL * 0.95, r.batchL > eq.fermenterL, false], names = ['Molino', 'Macerador', 'Olla', 'Fermentador', 'Tu cerveza']
   const info = [`${s.mill.loads} ${s.mill.loads === 1 ? 'carga' : 'cargas'} de tolva`, `${fmt(s.mash.volume, 0)} de ${fmt(eq.mashTunL, 0)} L`, `${fmt(s.boil.pre, 0)} de ${fmt(eq.kettleL, 0)} L`, `${fmt(r.batchL, 0)} de ${fmt(eq.fermenterL, 0)} L`, `${fmt(s.abv)} % y ${fmt(s.ibu, 0)} IBU`]
   return <><Lienzo poster={foto('paso' + (cam ?? 4))}><World r={r} s={s} tags={tags} /></Lienzo>
-    <div className={'tagLayer' + (cam === null ? ' all' : '')}>{names.map((n, i) => cam === null || cam === i && i !== 4 ? <button key={n} type="button" ref={el => { tags.current[i] = el }} className={'tag' + (over[i] ? ' over' : '')} onClick={() => goStage(i)}><b>{n}</b><span>{over[i] ? 'No cabe: ' : ''}{info[i]}</span></button> : null)}</div></>
+    <div className={'tagLayer' + (cam === null ? ' all' : '')}>{names.map((n, i) => cam === null || cam === i ? <button key={n} type="button" ref={el => { tags.current[i] = el }} className={'tag' + (over[i] ? ' over' : '')} onClick={() => goStage(i)}><b>{n}</b><span>{over[i] ? 'No cabe: ' : ''}{info[i]}</span></button> : null)}</div></>
 }
