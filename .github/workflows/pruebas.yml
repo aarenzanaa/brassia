@@ -50,3 +50,8 @@ jobs:
           ~/brau-meister/stop.sh; ! curl -fs -m 5 http://localhost:8080/api/health
           ~/brau-meister/start.sh; curl -fs http://localhost:8080/api/health
           sh ~/brau-meister/instalar.sh --si; curl -fs http://localhost:8080/api/health
+      - name: Actualizar
+        run: |
+          git clone -q . /tmp/origen; git -C /tmp/origen checkout -q -B main; git clone -q /tmp/origen /tmp/act; cp ~/brau-meister/.env /tmp/act/
+          git -C /tmp/origen -c user.name=ci -c user.email=ci@ci commit -q --allow-empty -m 'Cambio de prueba'
+          /tmp/act/update.sh; test "$(git -C /tmp/act rev-parse HEAD)" = "$(git -C /tmp/origen rev-parse HEAD)"; ls /tmp/act/copias/*.json

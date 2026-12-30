@@ -110,11 +110,13 @@ Tus datos se conservan.
 <details>
 <summary><b>Actualizar</b></summary>
 
-Pega la misma línea de la instalación. Descarga lo nuevo y **no toca tus datos**.
-
 ```bash
-curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh
+~/brau-meister/update.sh
 ```
+
+Antes guarda una copia de tus datos en la carpeta `copias`. Si la versión nueva no arranca, vuelve a la que tenías.
+
+Si te dice que ese archivo no existe, tu versión es anterior a él. Pega una vez la línea de la instalación, que también actualiza y **no toca tus datos**.
 
 </details>
 
@@ -231,11 +233,13 @@ Tus datos se conservan. No volverá a arrancar sola hasta que uses `start.sh`.
 <details>
 <summary><b>Actualizar</b></summary>
 
-Pega la misma línea de la instalación. Descarga lo nuevo y **no toca tus datos**.
-
 ```bash
-curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/instalar.sh | sh
+~/brau-meister/update.sh
 ```
+
+Antes guarda una copia de tus datos en la carpeta `copias`. Si la versión nueva no arranca, vuelve a la que tenías.
+
+Si te dice que ese archivo no existe, tu versión es anterior a él. Pega una vez la línea de la instalación, que también actualiza y **no toca tus datos**.
 
 </details>
 
