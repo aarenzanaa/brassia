@@ -1,3 +1,5 @@
+<img src="web/public/icono.svg" alt="" width="96">
+
 # Brau meister
 
 Una web para hacer cerveza en casa. Funciona en tu propio ordenador y tus datos no salen de él.
