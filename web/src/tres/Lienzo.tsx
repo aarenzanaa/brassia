@@ -3,13 +3,13 @@ import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { Component, memo, Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import luz from '../assets/taller.exr?url'
+import luz from '../assets/luz-taller.exr?url'
 import { ligero } from './calidad'
 import { mats } from './materiales'
 import { cargarTexturas } from './texturas'
 export const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 // Se piden en cuanto se descarga este módulo, sin esperar a dibujar
-void cargarTexturas().catch(() => {}); void fetch(luz).catch(() => {})
+void cargarTexturas().catch(() => {})
 const fotos = import.meta.glob('../assets/foto/*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 export const foto = (k: string) => fotos[`../assets/foto/${k}${ligero ? '-m' : ''}.webp`]
 
@@ -37,10 +37,11 @@ export const Estudio = memo(function Estudio({ mueble = true, lejos = false }: {
   }, []), S = ligero ? 1024 : 2048
   return <>
     <color attach="background" args={['#cfe0f3']} />
-    <Environment files={luz} frames={1} resolution={ligero ? 128 : 512} environmentIntensity={0.7}>
+    <Environment files={luz} frames={1} resolution={ligero ? 128 : 512} environmentIntensity={0.71}>
       {/* pantallas de estudio: dibujan los brillos alargados del metal y el cristal */}
-      <Lightformer form="rect" intensity={7} color="#fff6ea" position={[-7, 3, 5]} rotation-y={0.9} scale={[1.6, 9, 1]} target={[0, 1, 0]} /><Lightformer form="rect" intensity={4} color="#eaf3ff" position={[8, 3, 3]} scale={[1, 9, 1]} target={[0, 1, 0]} />
+      <Lightformer form="rect" intensity={5.4} color="#fff6ea" position={[-7, 3, 5]} rotation-y={0.9} scale={[1.6, 9, 1]} target={[0, 1, 0]} /><Lightformer form="rect" intensity={3.2} color="#eaf3ff" position={[8, 3, 3]} scale={[1, 9, 1]} target={[0, 1, 0]} />
       <Lightformer form="rect" intensity={2.4} position={[0, 9, 2]} scale={[12, 3, 1]} target={[0, 0, 0]} />{[-3.2, 3.6].map(x => <Lightformer key={x} form="rect" color="#1b1d20" intensity={1} position={[x, 1, 8]} scale={[1.8, 9, 1]} target={[0, 1, 0]} />)}
+      {[-1, 1].map(lado => <Lightformer key={lado} form="rect" intensity={0.08} color="#17202c" position={[lado * 7, 2, 1]} scale={[3, 10, 1]} target={[0, 1, 0]} />)}
       <Lightformer form="rect" intensity={0.9} color="#fff" position={[0, -5, 6]} scale={[24, 5, 1]} target={[0, 0, 0]} />
     </Environment>
     <directionalLight position={[-6, 9, 7]} intensity={1.9} color="#fff2df" castShadow shadow-mapSize={[S, S]} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-radius={5} shadow-camera-left={-11} shadow-camera-right={11} shadow-camera-top={8} shadow-camera-bottom={-4} shadow-camera-near={1} shadow-camera-far={28} />
@@ -71,7 +72,7 @@ export function Lienzo({ poster, sombras = false, children, onVisto }: { poster?
   const box = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(true), [listo, setListo] = useState(false), [visto, setVisto] = useState(false), [dpr, setDpr] = useState(() => Math.min(ligero ? 1.5 : 2, devicePixelRatio))
   useEffect(() => { const o = new IntersectionObserver(e => setSeen(e[0].isIntersecting)); if (box.current) o.observe(box.current); return () => o.disconnect() }, [])
   const anda = listo && seen
-  return <><div ref={box} className="canvas"><Guard><Canvas shadows="percentage" frameloop={!anda ? 'never' : still || ligero ? 'demand' : 'always'} dpr={dpr} camera={{ fov: 34, position: [0, 2.6, 16], near: 0.1, far: 60 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.86, powerPreference: 'high-performance' }} onCreated={({ gl }) => { gl.localClippingEnabled = true; gl.transmissionResolutionScale = 0.6; gl.domElement.style.touchAction = 'pan-y' }}>
+  return <><div ref={box} className="canvas"><Guard><Canvas shadows="percentage" frameloop={!anda ? 'never' : still || ligero ? 'demand' : 'always'} dpr={dpr} camera={{ fov: 34, position: [0, 2.6, 16], near: 0.1, far: 60 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.86, powerPreference: 'high-performance' }} onCreated={({ gl }) => { gl.localClippingEnabled = true; gl.transmissionResolutionScale = ligero ? 0.6 : 0.85; gl.domElement.style.touchAction = 'pan-y' }}>
     {!still && <PerformanceMonitor bounds={() => ligero ? [18, 30] : [38, 60]} onDecline={() => setDpr(d => Math.max(1, d - 0.3))} />}{anda && ligero && !still && <Ritmo />}
     <Suspense fallback={null}><Cargado>{children}<Listo sombras={sombras} onListo={() => setListo(true)} onVisto={() => { setVisto(true); onVisto?.() }} /></Cargado></Suspense></Canvas></Guard></div>
     {poster && <img className={'foto' + (visto ? ' fuera' : '')} src={poster} alt="" aria-hidden="true" />}{!visto && <span className="cargando" role="status">Preparando el 3D…</span>}</>

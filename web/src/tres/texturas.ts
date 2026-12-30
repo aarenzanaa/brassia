@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { ligero } from './calidad'
-// Las imágenes se generan con «npm run texturas» (web/texturas) y aquí solo se cargan
+// Las imágenes se generan con «python3 web/texturas/generar.py» y aquí solo se cargan
 const urls = import.meta.glob('../assets/t/*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const lista: Record<string, THREE.Texture> = {}
 async function una(k: string, url: string) {
@@ -10,7 +10,7 @@ async function una(k: string, url: string) {
 }
 let pedida: Promise<unknown> | undefined, pedida2: Promise<unknown> | undefined
 const grifo = /^(burbujas|gotas)/, pedir = (si: (n: string) => boolean) => Promise.all(Object.entries(urls).flatMap(([p, u]) => { const n = p.split('/').pop()!.slice(0, -5), m = n.endsWith('@m'); return m === ligero && si(n) ? [una(m ? n.slice(0, -2) : n, u)] : [] }))
-/** Las del grifo se piden aparte: solo hacen falta allí */
+/** La copa comparte las texturas de burbujas y condensación en ambas escenas */
 export const cargarGrifo = () => (pedida2 ??= pedir(n => grifo.test(n)))
 export const cargarTexturas = () => (pedida ??= pedir(n => !grifo.test(n)))
 const t = (k: string) => lista[k]

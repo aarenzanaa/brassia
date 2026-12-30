@@ -28,10 +28,24 @@ export const CAPACIDAD = 500
 export function avanzar(e: EstadoVaso, q: Tirada, modo: Vaso, dt: number): EstadoVaso {
   const n = { ...e, t: e.t + dt }, LIQ = 0.22, lleno = (e.beer + e.foam) / CAPACIDAD, obj = modo === 'inclinado' && e.abierto ? (lleno < 0.55 ? 1 : lim((0.8 - lleno) / 0.25, 0, 1)) : 0
   n.incl += (obj - e.incl) * (1 - Math.exp(-dt * 3.2))
-  if (e.abierto) { const v = q.caudal * dt, f = v * q.parte; n.beer += v - f * LIQ; n.foam += f; n.turbio += (1 - e.turbio) * (1 - Math.exp(-dt * 2)); if (n.beer + n.foam >= CAPACIDAD) n.abierto = false } else n.turbio *= Math.exp(-dt / q.aclara)
+  const cae = 1 - Math.exp(-dt * Math.LN2 / q.mitad * (e.abierto ? 0.7 : 1 + 3.5 * Math.exp(-e.rep / 7)))
+  if (e.abierto) {
+    // Descontar el aire de la espuma que cae y cerrar justo al llegar al borde,
+    // incluso cuando el navegador dibuja pocos fotogramas por segundo.
+    const hueco = CAPACIDAD - e.beer - e.foam + e.foam * cae * (1 - LIQ)
+    const cabe = Math.max(0, hueco) / (1 + q.parte * (1 - cae) * (1 - LIQ))
+    const v = Math.min(q.caudal * dt, cabe), f = v * q.parte
+    n.beer += v - f * LIQ
+    n.foam += f
+    n.turbio += (1 - e.turbio) * (1 - Math.exp(-dt * 2))
+    if (v >= cabe) n.abierto = false
+  } else n.turbio *= Math.exp(-dt / q.aclara)
   n.rep = e.abierto ? 0 : e.rep + dt
-  // las burbujas gordas revientan enseguida; la espuma fina que queda baja mucho más despacio
-  const cae = n.foam * (1 - Math.exp(-dt * Math.LN2 / q.mitad * (e.abierto ? 0.7 : 1 + 3.5 * Math.exp(-e.rep / 7)))); n.foam -= cae; n.beer += cae * LIQ; n.max = Math.max(n.max, n.beer + n.foam)
+  // Las burbujas gordas revientan antes. El líquido drenado vuelve al vaso.
+  const drenada = n.foam * cae
+  n.foam -= drenada
+  n.beer += drenada * LIQ
+  n.max = Math.max(n.max, n.beer + n.foam)
   return n
 }
 /** El vaso ya servido, sin animación */

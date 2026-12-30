@@ -26,9 +26,28 @@ const once = <T,>(f: () => T) => { let v: T | undefined; return () => (v ??= f()
 const mix = (a: number[], b: number[], k: number) => a.map((x, i) => x + (b[i] - x) * k) as [number, number, number]
 
 /** Acero cepillado: rayas horizontales finas */
-export const cepillado = once(() => { const n = 512, h = grid(n, (u, v) => 0.6 * fbm(u, v, 2, 256, 1, 3) + 0.4 * fbm(u, v, 4, 256, 1, 8)), g = grid(n, (u, v) => 0.65 * fbm(u, v, 3, 200, 1, 21) + 0.35 * fbm(u, v, 5, 5, 4, 5)); return { normal: normal(h, n, 0.55), rough: gray(g, n, 0.72, 1) } })
+export const cepillado = once(() => {
+  const n = 1024
+  const h = grid(n, (u, v) => {
+    const y = v + .0008 * fbm(u, v, 6, 5, 2, 551)
+    return .52 * noise(3*u, 510*y, 3, 510, 3) + .34 * noise(36*u, 800*y, 36, 800, 8)
+      + .14 * noise(220*u, 720*y, 220, 720, 18)
+  })
+  // Arañazos aislados, con caída suave en los extremos y repetición periódica.
+  for (let i = 0; i < 470; i++) {
+    const x = n * hash(i, 0, 45), y = n * hash(i, 1, 45)
+    const largo = 10 + 146 * hash(i, 2, 45) ** 3, pendiente = (hash(i, 3, 45) - .5) * .35
+    for (let j = 0; j < largo; j++) {
+      const k = mod(Math.floor(y + pendiente*j), n)*n + mod(Math.floor(x+j), n)
+      h[k] -= .26 * Math.sin(Math.PI*j/largo)
+    }
+  }
+  const g = grid(n, (u, v) => .52 * fbm(u, v, 4, 226, 2, 21) + .48 * fbm(u, v, 7, 9, 5, 5))
+  for (let i = 0; i < h.length; i++) g[i] += Math.max(0, .27-h[i])
+  return { normal: normal(h, n, .83), rough: gray(g, n, .55, 1) }
+})
 /** Cobre martillado con pátina */
-export const martillado = once(() => { const n = 512, h = grid(n, (u, v) => { let w = 0, t = 0; const N = 20, x = u * N, y = v * N, xi = Math.floor(x), yi = Math.floor(y); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const cx = mod(xi + i, N), cy = mod(yi + j, N), d = Math.hypot(xi + i + 0.5 + (hash(cx, cy, 4) - 0.5) * 0.6 - x, yi + j + 0.5 + (hash(cx, cy, 5) - 0.5) * 0.6 - y), e = Math.exp(-11 * d); w += e; t += e * d } return (t / w) ** 2 * 1.2 }), r = grid(n, (u, v) => fbm(u, v, 5, 5, 5, 40)); return { normal: normal(h, n, 5), rough: gray(r, n, 0.5, 1), color: color(n, (u, v) => { const k = fbm(u, v, 4, 4, 5, 60), w = Math.max(0, k - 0.52) * 2.2; return mix([255, 255, 255], [196, 150, 128], w) }) } })
+export const martillado = once(() => { const n = 768, h = grid(n, (u, v) => { let w = 0, t = 0; const N = 23, x = u * N + .4*fbm(u,v,5,8,3,66), y = v * N + .5*fbm(u,v,6,7,3,2), xi = Math.floor(x), yi = Math.floor(y); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const cx = mod(xi + i, N), cy = mod(yi + j, N), d = Math.hypot(xi + i + 0.5 + (hash(cx, cy, 4) - 0.5) * 0.6 - x, yi + j + 0.5 + (hash(cx, cy, 5) - 0.5) * 0.6 - y), e = Math.exp(-11 * d); w += e; t += e * d } return (t / w) ** 2 * 1.4 + .075*fbm(u,v,61,64,3,84) }), r = grid(n, (u, v) => fbm(u, v, 8, 8, 5, 40)); return { normal: normal(h, n, 5), rough: gray(r, n, 0.5, 1), color: color(n, (u, v) => { const k = fbm(u, v, 4, 4, 5, 60), w = Math.max(0, k - 0.43) * 2.45; return mix([255, 255, 255], [196, 150, 128], w) }) } })
 /** Azulejo de metro biselado. Una repetición son 4 x 8 piezas */
 export const azulejo = once(() => {
   const n = 1024, C = 4, R = 8, g = 0.012
@@ -66,13 +85,30 @@ export const grano = once(() => {
   return { color: finish(new THREE.CanvasTexture(c), true), bump: finish(new THREE.CanvasTexture(b)) }
 })
 /** Espuma de verdad: burbujas empaquetadas de muchos tamaños, cada una con su relieve */
-function empaquetar(n: number, radios: [number, number][], hueco: number, s: number) {
+function empaquetar(n: number, radios: [number, number][], hueco: number, s: number, condensacion = false) {
   const C = 64, cel: number[][] = Array.from({ length: C * C }, () => []), X: number[] = [], Y: number[] = [], R: number[] = []; let k = 0
   for (const [r, tries] of radios) for (let i = 0; i < tries; i++) { const x = hash(k, 1, s), y = hash(k, 2, s), q = r * (0.75 + 0.5 * hash(k, 3, s)); k++; const m = Math.ceil((q + radios[0][0] * 1.25) * C), cx = Math.floor(x * C), cy = Math.floor(y * C); let ok = true
     for (let b = -m; b <= m && ok; b++) for (let a = -m; a <= m && ok; a++) for (const j of cel[mod(cy + b, C) * C + mod(cx + a, C)]) { let dx = Math.abs(X[j] - x), dy = Math.abs(Y[j] - y); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); if (dx * dx + dy * dy < ((R[j] + q) * hueco) ** 2) { ok = false; break } }
     if (ok) { cel[cy * C + cx].push(X.length); X.push(x); Y.push(y); R.push(q) } }
-  const h = new Float32Array(n * n); X.forEach((x, i) => { const r = R[i] * n * 1.06, a = x * n, b = Y[i] * n; for (let v = Math.floor(b - r); v <= b + r; v++) for (let u = Math.floor(a - r); u <= a + r; u++) { const d = Math.hypot(u + 0.5 - a, v + 0.5 - b) / r; if (d < 1) { const p = mod(v, n) * n + mod(u, n); h[p] = Math.max(h[p], Math.sqrt(1 - d * d) * (0.45 + 0.55 * Math.min(1, R[i] / radios[0][0]))) } } }); return h
+  const h = new Float32Array(n*n)
+  X.forEach((x, i) => {
+    const r = R[i] * n * 1.06, a = x * n, b = Y[i] * n
+    const grande = Math.min(1, R[i] / radios[0][0])
+    const alto = condensacion ? 1 + grande**2 * (.12 + hash(i, 9, s) * .92) : 1
+    for (let v = Math.floor(b-r*alto); v <= b+r*alto; v++) {
+      const dy = (v+.5-b)/(r*alto)
+      const ancho = condensacion ? 1 + .22 * dy * grande : 1
+      for (let u = Math.floor(a-r*1.25); u <= a+r*1.25; u++) {
+        const d = Math.hypot((u+.5-a)/(r*ancho), dy)
+        if (d >= 1) continue
+        const p = mod(v,n)*n + mod(u,n)
+        const relieve = condensacion ? Math.sqrt(1-d*d) : (1-d*d)**.34
+        h[p] = Math.max(h[p], relieve * (.45+.55*grande))
+      }
+    }
+  })
+  return h
 }
 export const espumaReal = once(() => { const n = 1024, h = empaquetar(n, [[0.021, 260], [0.014, 1600], [0.0085, 9000], [0.005, 40000], [0.0032, 90000]], 0.9, 91); return { normal: normal(h, n, 5), alto: gray(h, n, 0, 1) } })
 /** Gotas de condensación, sueltas y de tamaños muy distintos */
-export const gotas = once(() => { const n = 1024, h = empaquetar(n, [[0.014, 40], [0.0085, 330], [0.005, 1700], [0.0028, 7000]], 1.25, 17); for (let i = 0; i < h.length; i++) h[i] = Math.min(1, h[i] * 1.5); return { normal: normal(h, n, 5), alto: gray(h, n, 0, 1) } })
+export const gotas = once(() => { const n = 1024, h = empaquetar(n, [[0.014, 24], [0.0085, 165], [0.005, 1380], [0.0028, 7800]], 1.27, 17, true); for (let i = 0; i < h.length; i++) h[i] = Math.min(1, h[i] * 1.5); return { normal: normal(h, n, 5), alto: gray(h, n, 0, 1) } })

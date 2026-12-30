@@ -5,7 +5,8 @@ import * as THREE from 'three'
 import type { Recipe, Result } from '../../engine/src/index'
 import { levels } from './levels'
 import { get, goStage, useStore } from './store'
-import { Botellas, clamp, Fermenter, Glass, Kettle, MashTun, Mill, Pipe } from './tres/Equipos'
+import { Glass } from './tres/Copa'
+import { Botellas, clamp, Fermenter, Kettle, MashTun, Mill, Pipe } from './tres/Equipos'
 import { Estudio, foto, Fundir, Lienzo, still } from './tres/Lienzo'
 import { mats } from './tres/materiales'
 import { fmt } from './ui'
@@ -18,7 +19,7 @@ function Rig() {
   useEffect(() => {
     const aspect = size.width / size.height, half = Math.tan(THREE.MathUtils.degToRad(17)), wide = cam === null ? 13.6 : cam === 4 ? 2.3 : 3.5, tall = cam === null ? 4.6 : cam === 4 ? 2.9 : cam === 1 ? 3.7 : 4.5
     const d = Math.max(wide / 2 / (half * aspect), tall / 2 / half) + (cam === 4 ? 0.6 : 0.9), x = cam === null ? 0 : XS[cam], y = cam === null ? 2.35 : [1.8, 1.45, 1.95, 1.95, 1.12][cam]
-    goal.current = { t: new THREE.Vector3(x, y, 0), p: new THREE.Vector3(x + (cam === null ? 0 : -x * 0.05 + 0.5), y + (cam === null ? 0.9 : cam === 4 ? 0.35 : 0.75), d) }
+    goal.current = { t: new THREE.Vector3(x, y, 0), p: new THREE.Vector3(x + (cam === null ? 0 : cam === 4 ? 0.32 : -0.16 * d), y + (cam === null ? 0.9 : cam === 4 ? 0.6 : 1.14), d) }
     if (still) { camera.position.copy(goal.current.p); const c = controls as unknown as { target: THREE.Vector3; update(): void } | null; c?.target.copy(goal.current.t); c?.update(); invalidate() }
   }, [cam, size, camera, controls, invalidate])
   useEffect(() => { const c = controls as unknown as THREE.EventDispatcher<{ start: object }> | null; const stop = () => { goal.current = null }; c?.addEventListener('start', stop); return () => c?.removeEventListener('start', stop) }, [controls])
@@ -41,7 +42,7 @@ function World({ r, s, tags }: { r: Recipe; s: Result; tags: React.MutableRefObj
   const grupos = useRef<(THREE.Group | null)[]>([]), medidas = JSON.stringify([r.equipment.hopperL, r.equipment.mashTunL, r.equipment.kettleL, r.equipment.fermenterL, r.mill.gap]), gl = useThree(x => x.gl)
   // lo que queda fuera de cámara no se calcula ni se dibuja
   useFrame(({ camera, size, controls }) => { const t = (controls as unknown as { target: THREE.Vector3 } | null)?.target, c = camera as THREE.PerspectiveCamera; if (!t) return; const m = Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * c.position.distanceTo(t) * size.width / size.height + 2.1; grupos.current.forEach((g, i) => { const v = Math.abs(XS[i] - t.x) < m; if (g && g.visible !== v) { g.visible = v; gl.shadowMap.needsUpdate = true } }) })
-  const vessels = [<Mill r={r} live={live} />, <MashTun r={r} s={s} live={live} color={s.hex} />, <Kettle r={r} s={s} live={live} />, <Fermenter r={r} s={s} live={live} />, <Glass r={r} s={s} live={live} />]
+  const vessels = [<Mill r={r} live={live} />, <MashTun r={r} s={s} live={live} color={s.hex} />, <Kettle r={r} s={s} live={live} />, <Fermenter r={r} s={s} live={live} />, <Glass x={XS[4]} r={r} s={s} live={live} />]
   return <>
     <Estudio />
     <Fundir k="fondo"><Botellas /><Pipe pts={PIPE_A} /><Pipe pts={PIPE_B} /></Fundir>
