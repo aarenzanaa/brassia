@@ -10,7 +10,7 @@ App de Álvaro para llevar y predecir sus elaboraciones de cerveza. Habla en esp
 
 ## Comandos
 - `./start.sh` y `./stop.sh`: arrancar y parar
-- `./update.sh`: copia los datos en `copias/`, trae lo último de `main` y reconstruye; si no arranca, vuelve atrás
+- `./update.sh`: copia los datos en `copias/`, trae lo último de `main` y reconstruye; si no arranca, vuelve atrás. También se usa con `curl … | sh` sobre instalaciones viejas, así que no puede depender de archivos nuevos
 - Los `.command` son atajos del Mac de Álvaro: no se suben, están en `.gitignore`
 - `sh instalar.sh`: instala o actualiza en cualquier Linux o macOS. Es POSIX sh: compruébalo con `shellcheck -s sh`
 - `npm ci`, `npm test`, `npm run typecheck`, `npm run listo`, `npm run test:api`, `npm run test:web`

@@ -54,4 +54,4 @@ jobs:
         run: |
           git clone -q . /tmp/origen; git -C /tmp/origen checkout -q -B main; git clone -q /tmp/origen /tmp/act; cp ~/brau-meister/.env /tmp/act/
           git -C /tmp/origen -c user.name=ci -c user.email=ci@ci commit -q --allow-empty -m 'Cambio de prueba'
-          /tmp/act/update.sh; test "$(git -C /tmp/act rev-parse HEAD)" = "$(git -C /tmp/origen rev-parse HEAD)"; ls /tmp/act/copias/*.json
+          sh -s -- --carpeta /tmp/act < update.sh; test "$(git -C /tmp/act rev-parse HEAD)" = "$(git -C /tmp/origen rev-parse HEAD)"; ls /tmp/act/copias/*.json

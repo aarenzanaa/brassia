@@ -110,13 +110,21 @@ Tus datos se conservan.
 <details>
 <summary><b>Actualizar</b></summary>
 
+Pega esta línea. Sirve **aunque la instalaras hace tiempo**: no hace falta desinstalar ni descargar nada antes.
+
 ```bash
-~/brau-meister/update.sh
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/update.sh | sh
 ```
 
-Antes guarda una copia de tus datos en la carpeta `copias`. Si la versión nueva no arranca, vuelve a la que tenías.
+**Tus datos no se pierden.** Antes de cambiar nada guarda una copia en la carpeta `copias`, dentro de `brau-meister`. Si la versión nueva no arranca, vuelve a la que tenías.
 
-Si te dice que ese archivo no existe, tu versión es anterior a él. Pega una vez la línea de la instalación, que también actualiza y **no toca tus datos**.
+Ha terminado cuando lees `Brau meister está al día`. Si en el navegador sigues viendo lo de antes, recarga la página.
+
+**¿La instalaste en otra carpeta?** Dile cuál al final, con tu ruta:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/update.sh | sh -s -- --carpeta /ruta/de/la/carpeta
+```
 
 </details>
 
@@ -233,13 +241,21 @@ Tus datos se conservan. No volverá a arrancar sola hasta que uses `start.sh`.
 <details>
 <summary><b>Actualizar</b></summary>
 
+Pega esta línea. Sirve **aunque la instalaras hace tiempo**: no hace falta desinstalar ni descargar nada antes.
+
 ```bash
-~/brau-meister/update.sh
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/update.sh | sh
 ```
 
-Antes guarda una copia de tus datos en la carpeta `copias`. Si la versión nueva no arranca, vuelve a la que tenías.
+**Tus datos no se pierden.** Antes de cambiar nada guarda una copia en la carpeta `copias`, dentro de `brau-meister`. Si la versión nueva no arranca, vuelve a la que tenías.
 
-Si te dice que ese archivo no existe, tu versión es anterior a él. Pega una vez la línea de la instalación, que también actualiza y **no toca tus datos**.
+Ha terminado cuando lees `Brau meister está al día`. Si en el navegador sigues viendo lo de antes, recarga la página.
+
+**¿La instalaste en otra carpeta?** Dile cuál al final, con tu ruta:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aarenzanaa/brau-meister/main/update.sh | sh -s -- --carpeta /ruta/de/la/carpeta
+```
 
 </details>
 
